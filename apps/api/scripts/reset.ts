@@ -27,6 +27,9 @@ function checkEnv() {
 // Drop in reverse dependency order
 const TO_DROP = [
   { type: "VIEW", name: "student_clearance_overview" },
+  { type: "TABLE", name: "student_reminders" },
+  { type: "TABLE", name: "student_events" },
+  { type: "TABLE", name: "email_templates" },
   { type: "TABLE", name: "student_clearances" },
   { type: "TABLE", name: "student_courses" },
   { type: "TABLE", name: "student_programs" },

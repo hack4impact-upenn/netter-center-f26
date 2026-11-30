@@ -49,6 +49,18 @@ async function runSqlFile(label: string, path: URL) {
   }
 }
 
+export async function ensureStudentColumns(runQuery = query) {
+  const columns = await runQuery<{ name: string }>("PRAGMA table_info(students)");
+  const names = new Set(columns.map(({ name }) => name));
+  if (names.size === 0) return;
+  if (!names.has("archived")) {
+    await runQuery("ALTER TABLE students ADD COLUMN archived INTEGER NOT NULL DEFAULT 0");
+  }
+  if (!names.has("box_folder_url")) {
+    await runQuery("ALTER TABLE students ADD COLUMN box_folder_url TEXT");
+  }
+}
+
 export async function ensureUserRoleColumn(runQuery = query) {
   async function hasRoleColumn() {
     const columns = await runQuery<{ name: string }>("PRAGMA table_info(users)");
@@ -78,6 +90,7 @@ async function setup() {
   );
 
   await ensureUserRoleColumn();
+  await ensureStudentColumns();
 
   // 2. Overview view
   await runSqlFile(

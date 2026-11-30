@@ -1,190 +1,234 @@
-import { useRef, useState } from "react";
-import { Check, Download, FileSpreadsheet, X } from "lucide-react";
-import { useClearance } from "../state/clearance";
-import { imports } from "../data/sample";
-import { DOCS, formatDay } from "../lib/clearance";
+import { Fragment, useMemo, useRef, useState } from "react";
+import { Link } from "react-router-dom";
+import { Search, Upload } from "lucide-react";
+import { post } from "../services/api";
+import { CompliantBadge, StatusCell } from "../components/StatusCell";
+import { Button, Input, PageHeader, Segmented, Select, useToast } from "../components/ui";
 import {
-  Badge,
-  Button,
-  ButtonAnchor,
-  Card,
-  CardHeader,
-  IconTile,
-  PageHeader,
-  SectionTitle,
-  useToast,
-} from "../components/ui";
+  CLEARANCES,
+  byName,
+  fullName,
+  matches,
+  primaryCourse,
+  useStudents,
+} from "../lib/students";
 
-const COLUMNS = ["name", "email", "pennkey", "program", "courses"];
+// One row per student. Identity is email. Several programs/courses: separate with ";".
+export const IMPORT_COLUMNS = [
+  "first_name",
+  "last_name",
+  "email",
+  "school",
+  "position_type",
+  "works_in_partner_afterschool",
+  "is_international",
+  "in_sdp",
+  "programs",
+  "courses",
+];
+const TEMPLATE = `${IMPORT_COLUMNS.join(",")}\nAlex,Kim,alex.kim@upenn.edu,other,volunteer,true,false,true,Program 1,Course A;Course B\n`;
 
-const TEMPLATE = `${COLUMNS.join(",")}\nAlex Kim,akim@upenn.edu,akim,Program 1,Course A\n`;
-
-interface Preview {
-  name: string;
-  rows: number;
-  columns: string[];
-  existing: number;
-}
-
+/**
+ * Master sheet: every student once, grouped under their first course alphabetically,
+ * with every clearance status. Read-only here; statuses link into the Review queue.
+ * Reminders are sent from Students.
+ */
 export default function Roster() {
-  const { students } = useClearance();
+  const { students, error, reload } = useStudents();
   const toast = useToast();
-  const [preview, setPreview] = useState<Preview | null>(null);
-  const [over, setOver] = useState(false);
+  const [tab, setTab] = useState<"current" | "past">("current");
+  const [query, setQuery] = useState("");
+  const [course, setCourse] = useState("");
+  const [program, setProgram] = useState("");
+  const [notCompliant, setNotCompliant] = useState(false);
+  const [importing, setImporting] = useState(false);
   const picker = useRef<HTMLInputElement>(null);
 
-  /** Reads the header and PennKeys only, to show what an import would do. */
-  async function read(file: File) {
-    const lines = (await file.text()).split(/\r?\n/).filter((line) => line.trim());
-    const columns = (lines[0] ?? "")
-      .split(",")
-      .map((cell) => cell.trim().replace(/^"|"$/g, "").toLowerCase());
-    const keyAt = columns.indexOf("pennkey");
-    const known = new Set(students.map((s) => s.pennkey));
-    const rows = lines.slice(1);
-    const existing =
-      keyAt < 0
-        ? 0
-        : rows.filter((row) =>
-            known.has((row.split(",")[keyAt] ?? "").trim().toLowerCase())
-          ).length;
-    setPreview({ name: file.name, rows: rows.length, columns, existing });
+  const inTab = useMemo(
+    () => (students ?? []).filter((s) => s.archived === (tab === "past")),
+    [students, tab]
+  );
+  const courses = [...new Set(inTab.flatMap((s) => s.courses.map((c) => c.name)))].sort();
+  const programs = [...new Set(inTab.flatMap((s) => s.programs.map((p) => p.name)))].sort();
+
+  const shown = inTab
+    .filter((s) => matches(s, query))
+    .filter((s) => !course || s.courses.some((c) => c.name === course))
+    .filter((s) => !program || s.programs.some((p) => p.name === program))
+    .filter((s) => !notCompliant || !s.compliant)
+    .sort(byName);
+
+  // Group by primary course so nobody appears twice.
+  const groups = new Map<string, typeof shown>();
+  for (const s of shown) {
+    const key = primaryCourse(s);
+    groups.set(key, [...(groups.get(key) ?? []), s]);
+  }
+  const keys = [...groups.keys()].sort();
+  const colSpan = 4 + CLEARANCES.length + 1;
+
+  async function onFile(file: File) {
+    setImporting(true);
+    try {
+      const res = await post<{ added: number; updated: number }>("/api/students/import", {
+        csv: await file.text(),
+      });
+      toast(`Imported: ${res.added} added, ${res.updated} updated`);
+      await reload();
+    } catch (e) {
+      toast(e instanceof Error ? e.message : "Import failed");
+    } finally {
+      setImporting(false);
+    }
   }
 
-  const missing = preview ? COLUMNS.filter((c) => !preview.columns.includes(c)) : [];
+  const downloadTemplate = () => {
+    const url = URL.createObjectURL(new Blob([TEMPLATE], { type: "text/csv" }));
+    const a = Object.assign(document.createElement("a"), { href: url, download: "roster-template.csv" });
+    a.click();
+    URL.revokeObjectURL(url);
+  };
 
   return (
     <>
       <PageHeader
         title="Roster"
-        description="Import volunteers from a CSV. Re-importing updates people already on the roster, matched by PennKey, and never creates duplicates."
+        description="Master record of who is enrolled and every clearance status. Each student appears once, under their first course alphabetically. Click a status to review it. Reminders are sent from Students."
         actions={
-          <ButtonAnchor
-            variant="secondary"
-            icon={<Download />}
-            href={`data:text/csv;charset=utf-8,${encodeURIComponent(TEMPLATE)}`}
-            download="roster-template.csv"
-          >
-            CSV template
-          </ButtonAnchor>
+          <>
+            <Button variant="secondary" onClick={downloadTemplate}>
+              CSV template
+            </Button>
+            <Button icon={<Upload />} disabled={importing} onClick={() => picker.current?.click()}>
+              {importing ? "Importing…" : "Import CSV"}
+            </Button>
+            <input
+              ref={picker}
+              type="file"
+              accept=".csv,text/csv"
+              hidden
+              onChange={(e) => {
+                const f = e.target.files?.[0];
+                if (f) void onFile(f);
+                e.target.value = "";
+              }}
+            />
+          </>
         }
       />
 
-      <div className="stack">
-        <Card>
-          <div
-            className="dropzone"
-            data-over={over}
-            style={{ margin: 6 }}
-            onDragOver={(event) => {
-              event.preventDefault();
-              setOver(true);
-            }}
-            onDragLeave={() => setOver(false)}
-            onDrop={(event) => {
-              event.preventDefault();
-              setOver(false);
-              const file = event.dataTransfer.files[0];
-              if (file) void read(file);
-            }}
-          >
-            <IconTile size="xl">
-              <FileSpreadsheet strokeWidth={1.5} />
-            </IconTile>
-            <div>
-              <p className="card__title">
-                {preview ? preview.name : "Drop a roster CSV here"}
-              </p>
-              <p className="card__desc">
-                {preview
-                  ? `${preview.rows} people · ${preview.rows - preview.existing} new · ${preview.existing} already on the roster`
-                  : "One row per volunteer, with these columns:"}
-              </p>
-            </div>
-            <div className="row" style={{ justifyContent: "center" }}>
-              {COLUMNS.map((column) => {
-                const absent = missing.includes(column);
-                return (
-                  <Badge
-                    key={column}
-                    mono
-                    tone={!preview ? "outline" : absent ? "red" : "green"}
-                  >
-                    {preview && (absent ? <X aria-hidden /> : <Check aria-hidden />)}
-                    {column}
-                  </Badge>
-                );
-              })}
-            </div>
-            <div className="row" style={{ justifyContent: "center" }}>
-              {preview && (
-                <Button
-                  disabled={missing.length > 0}
-                  onClick={() => toast("Preview only: importing needs the roster API")}
-                >
-                  Import {preview.rows} people
-                </Button>
-              )}
-              <Button variant="secondary" onClick={() => picker.current?.click()}>
-                {preview ? "Choose another file" : "Choose file"}
-              </Button>
-              <input
-                ref={picker}
-                type="file"
-                accept=".csv,text/csv"
-                hidden
-                onChange={(event) => {
-                  const file = event.target.files?.[0];
-                  if (file) void read(file);
-                  event.target.value = "";
-                }}
-              />
-            </div>
-          </div>
-        </Card>
+      <Segmented
+        label="Roster"
+        value={tab}
+        onChange={setTab}
+        options={[
+          { value: "current", label: "Current" },
+          { value: "past", label: "Past" },
+        ]}
+      />
 
-        <section>
-          <SectionTitle title="Recent imports" />
-          <div className="table-wrap">
-            <table className="table">
-              <thead>
-                <tr>
-                  <th>File</th>
-                  <th>Imported</th>
-                  <th className="align-right">Rows</th>
-                  <th className="align-right">Added</th>
-                  <th className="align-right">Updated</th>
-                </tr>
-              </thead>
-              <tbody>
-                {imports.map((row) => (
-                  <tr key={row.id}>
-                    <td className="mono">{row.file}</td>
-                    <td className="muted">{formatDay(row.at)}</td>
-                    <td className="align-right num">{row.rows}</td>
-                    <td className="align-right num">{row.added}</td>
-                    <td className="align-right num">{row.updated}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
-        </section>
-
-        <Card>
-          <CardHeader
-            title="Box folders and file names"
-            description="Each student on the roster gets their own subfolder in the clearances folder, shared with them as an uploader. The app matches files by these names, so students should use them exactly."
+      <div className="toolbar">
+        <div className="toolbar__filters">
+          <Input
+            className="control--search"
+            leading={<Search />}
+            placeholder="Search by name or email"
+            aria-label="Search students"
+            value={query}
+            onChange={(e) => setQuery(e.target.value)}
           />
-          <div className="card__body row">
-            {Object.values(DOCS).map((doc) => (
-              <Badge key={doc.key} mono tone="neutral" title={doc.name}>
-                {doc.code}_pennkey.pdf
-              </Badge>
+          <Select aria-label="Course" value={course} onChange={(e) => setCourse(e.target.value)}>
+            <option value="">All courses</option>
+            {courses.map((c) => (
+              <option key={c}>{c}</option>
             ))}
-          </div>
-        </Card>
+          </Select>
+          <Select aria-label="Program" value={program} onChange={(e) => setProgram(e.target.value)}>
+            <option value="">All programs</option>
+            {programs.map((p) => (
+              <option key={p}>{p}</option>
+            ))}
+          </Select>
+          <label className="checkbox">
+            <input
+              type="checkbox"
+              checked={notCompliant}
+              onChange={(e) => setNotCompliant(e.target.checked)}
+            />{" "}
+            Not compliant only
+          </label>
+        </div>
       </div>
+
+      {error && <p className="status error">{error}</p>}
+      {!students && !error && <p className="muted">Loading…</p>}
+
+      {students && (
+        <div className="table-wrap">
+          <table className="table">
+            <thead>
+              <tr>
+                <th className="sticky">Student</th>
+                <th>Compliant</th>
+                <th>Course</th>
+                <th>Program</th>
+                {CLEARANCES.map((c) => (
+                  <th key={c.code}>{c.short}</th>
+                ))}
+                <th>In SDP?</th>
+              </tr>
+            </thead>
+            <tbody>
+              {keys.length === 0 && (
+                <tr>
+                  <td colSpan={colSpan} className="muted">
+                    {tab === "past" ? "No past students." : "No students match."}
+                  </td>
+                </tr>
+              )}
+              {keys.map((k) => (
+                <Fragment key={k}>
+                  <tr className="band">
+                    <td colSpan={colSpan}>
+                      {k} <span className="muted">· {groups.get(k)!.length}</span>
+                    </td>
+                  </tr>
+                  {groups.get(k)!.map((s) => (
+                    <tr key={s.id}>
+                      <td className="sticky">
+                        <Link to={`/students/${s.id}`} className="cell-primary">
+                          {fullName(s)}
+                        </Link>
+                        <div className="cell-secondary">{s.email}</div>
+                      </td>
+                      <td>
+                        <CompliantBadge ok={s.compliant} />
+                      </td>
+                      <td>
+                        <span className="pill pill--na">{k}</span>
+                        {s.courses
+                          .filter((c) => c.name !== k)
+                          .map((c) => (
+                            <span key={c.id} className="pill pill--also" title="Also enrolled">
+                              also {c.name}
+                            </span>
+                          ))}
+                      </td>
+                      <td>{s.programs.map((p) => p.name).join(", ") || "—"}</td>
+                      {CLEARANCES.map((c) => (
+                        <td key={c.code}>
+                          <StatusCell studentId={s.id} code={c.code} cell={s.clearances[c.code]} />
+                        </td>
+                      ))}
+                      <td>{s.in_sdp ? "Yes" : <span className="pill pill--not_started">No</span>}</td>
+                    </tr>
+                  ))}
+                </Fragment>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
     </>
   );
 }

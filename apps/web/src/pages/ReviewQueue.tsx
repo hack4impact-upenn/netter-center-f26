@@ -1,6 +1,7 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import { Check, ExternalLink, FileText, Info, X } from "lucide-react";
-import type { RejectReason } from "../types";
+import type { DocKey, RejectReason } from "../types";
 import { useClearance, type QueueItem } from "../state/clearance";
 import { useHotkey } from "../hooks/useHotkey";
 import { box } from "../data/sample";
@@ -28,12 +29,34 @@ import {
 
 const MOD = /Mac|iPhone|iPad/.test(navigator.userAgent) ? "⌘" : "Ctrl";
 
+/** Clearance codes from the roster, mapped onto the queue's document keys. */
+const CODE_TO_DOC: Record<string, DocKey> = {
+  PA_CHILD_ABUSE: "pca",
+  PATCH: "patch",
+  FBI_OR_AFFIDAVIT: "fbi",
+  MANDATED_REPORTER: "mandated",
+  SDP_CODE_OF_CONDUCT: "conduct",
+  INTL_AFFIDAVIT: "affidavit",
+};
+
 export default function ReviewQueue() {
   const { queue, approve, reject } = useClearance();
   const toast = useToast();
+  const [params] = useSearchParams();
   const [order, setOrder] = useState<"oldest" | "newest">("oldest");
   const items = order === "oldest" ? queue : [...queue].reverse();
   const [selectedKey, setSelectedKey] = useState(items[0]?.key);
+  const studentParam = params.get("student");
+  const docParam = params.get("doc");
+
+  useEffect(() => {
+    if (!studentParam) return;
+    const doc = docParam ? CODE_TO_DOC[docParam] : undefined;
+    const match = items.find(
+      (item) => item.student.id === studentParam && (!doc || item.doc === doc)
+    );
+    if (match) setSelectedKey((current) => (current === match.key ? current : match.key));
+  }, [studentParam, docParam, items]);
   const index = Math.max(
     0,
     items.findIndex((item) => item.key === selectedKey)

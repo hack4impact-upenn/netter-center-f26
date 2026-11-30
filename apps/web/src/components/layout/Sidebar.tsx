@@ -5,6 +5,7 @@ import {
   FileSpreadsheet,
   House,
   Inbox,
+  Mail,
   Moon,
   Settings,
   ShieldCheck,
@@ -51,6 +52,7 @@ function useNavItems(): NavItem[] {
     { to: "/review", label: "Review queue", icon: Inbox, count: queue.length },
     { to: "/students", label: "Students", icon: Users },
     { to: "/roster", label: "Roster", icon: FileSpreadsheet },
+    { to: "/templates", label: "Email templates", icon: Mail },
     { to: "/settings", label: "Settings", icon: Settings },
   ];
 }
