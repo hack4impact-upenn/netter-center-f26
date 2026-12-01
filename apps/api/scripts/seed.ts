@@ -7,6 +7,7 @@
  */
 
 import { execute } from "../src/integrations/database";
+import { DEFAULT_TEMPLATES } from "../src/students/template-text";
 
 const REQUIRED_VARS = [
   "CLOUDFLARE_ACCOUNT_ID",
@@ -88,6 +89,14 @@ async function seed() {
     await execute("INSERT OR IGNORE INTO programs (name) VALUES (?)", [name]);
   }
   console.log(`  ✓ ${PROGRAMS.length} programs`);
+
+  for (const template of DEFAULT_TEMPLATES) {
+    await execute(
+      "INSERT OR IGNORE INTO email_templates (key, name, subject, body) VALUES (?, ?, ?, ?)",
+      [template.key, template.name, template.subject, template.body]
+    );
+  }
+  console.log(`  ✓ ${DEFAULT_TEMPLATES.length} email templates`);
 
   console.log("\n✓ Seed complete.");
 }

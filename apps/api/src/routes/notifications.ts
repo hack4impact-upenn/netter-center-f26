@@ -18,6 +18,7 @@ import {
   allUsers,
   type Recipient,
 } from "../lib/notify";
+import { remindStudents } from "../students/remind";
 import type { AppEnv } from "../types";
 
 type Body = Record<string, unknown>;
@@ -143,6 +144,23 @@ notifications.post("/remind", async (c) => {
     return sendFailed(c, err);
   }
   return c.json({ sent: recipients.length });
+});
+
+// Remind students who still have a required clearance they have not started.
+// The wording always comes from the saved reminder template.
+notifications.post("/remind-students", async (c) => {
+  const body = await readBody(c);
+  if (!Array.isArray(body.student_ids) || body.student_ids.some((id) => typeof id !== "string")) {
+    return c.json({ error: "student_ids must be a list of ids" }, 400);
+  }
+  const ids = body.student_ids.map((id) => id.trim()).filter(Boolean);
+  if (ids.length === 0) return c.json({ error: "student_ids is required" }, 400);
+  try {
+    const sent = await remindStudents(ids, c.get("userId"));
+    return c.json({ sent });
+  } catch (err) {
+    return sendFailed(c, err);
+  }
 });
 
 // Write-your-own email

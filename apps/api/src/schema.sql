@@ -72,6 +72,8 @@ CREATE TABLE IF NOT EXISTS students (
   works_in_partner_afterschool INTEGER NOT NULL DEFAULT 0,
   is_international INTEGER NOT NULL DEFAULT 0,
   in_sdp INTEGER NOT NULL DEFAULT 0,
+  archived INTEGER NOT NULL DEFAULT 0,
+  box_folder_url TEXT,
   notes TEXT,
   created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
   updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
@@ -137,6 +139,34 @@ CREATE TABLE IF NOT EXISTS student_clearances (
 
 CREATE INDEX IF NOT EXISTS idx_student_clearances_student ON student_clearances(student_id);
 CREATE INDEX IF NOT EXISTS idx_student_clearances_status ON student_clearances(status);
+
+-- One row per email the app can send. Wording is edited on the Templates page.
+CREATE TABLE IF NOT EXISTS email_templates (
+  key TEXT PRIMARY KEY,
+  name TEXT NOT NULL,
+  subject TEXT NOT NULL,
+  body TEXT NOT NULL,
+  updated_at DATETIME DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Uploads, decisions, imports, and reminders shown on a student.
+CREATE TABLE IF NOT EXISTS student_events (
+  id TEXT PRIMARY KEY DEFAULT (lower(hex(randomblob(16)))),
+  student_id TEXT NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+  at TEXT NOT NULL,
+  text TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_student_events_student ON student_events(student_id, at);
+
+-- One row per reminder email, so "last reminded" is a fact rather than a guess.
+CREATE TABLE IF NOT EXISTS student_reminders (
+  id TEXT PRIMARY KEY DEFAULT (lower(hex(randomblob(16)))),
+  student_id TEXT NOT NULL REFERENCES students(id) ON DELETE CASCADE,
+  sent_at TEXT NOT NULL
+);
+
+CREATE INDEX IF NOT EXISTS idx_student_reminders_student ON student_reminders(student_id, sent_at);
 
 -- Box OAuth and folder grants
 -- Supports a composite foreign key that binds OAuth attempts to session owners.

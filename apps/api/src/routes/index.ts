@@ -7,6 +7,8 @@ import llm from "./llm";
 import payments from "./payments";
 import intake from "./intake";
 import notifications from "./notifications";
+import students from "./students";
+import templates from "./templates";
 
 export function registerRoutes(app: Hono) {
   app.route("/api/auth", auth);
@@ -17,4 +19,6 @@ export function registerRoutes(app: Hono) {
   app.route("/api/payments", payments);
   app.route("/api/intake", intake);
   app.route("/api/notifications", notifications);
+  app.route("/api/students", students);
+  app.route("/api/templates", templates);
 }
