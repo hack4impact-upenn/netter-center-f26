@@ -937,6 +937,7 @@ textarea::placeholder {
 .control {
   position: relative;
   display: flex;
+  flex-direction: row;
   height: 40px;
   align-items: center;
   gap: 10px;
@@ -968,6 +969,7 @@ textarea::placeholder {
   min-width: 0;
   flex: 1;
   border: 0;
+  padding: 0;
   background: transparent;
   outline: none;
 }
@@ -1140,7 +1142,7 @@ textarea::placeholder {
 
 .tile__rim {
   inset: 0;
-  background-image: var(--tile-rim);
+  background: var(--tile-rim);
 }
 
 .tile__gap {
@@ -1148,7 +1150,7 @@ textarea::placeholder {
 }
 
 .tile__face {
-  background-image: var(--tile-face);
+  background: var(--tile-face);
 }
 
 .tile__ink {

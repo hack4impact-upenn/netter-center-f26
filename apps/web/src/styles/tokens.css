@@ -56,9 +56,9 @@
   --blue-9: #0090ff;
   --blue-11: #0d74ce;
 
-  --tile-rim: linear-gradient(180deg, rgba(0, 0, 0, 0.14), rgba(0, 0, 0, 0.26));
+  --tile-rim: rgba(0, 0, 0, 0.2);
   --tile-gap: #ffffff;
-  --tile-face: linear-gradient(180deg, #ffffff, #ececec);
+  --tile-face: #f5f5f5;
   --tile-ink: var(--gray-11);
 
   --font-sans:
@@ -126,13 +126,9 @@
   --blue-6: #104d87;
   --blue-11: #70b8ff;
 
-  --tile-rim: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.6),
-    rgba(255, 255, 255, 0.24)
-  );
+  --tile-rim: rgba(255, 255, 255, 0.4);
   --tile-gap: #000000;
-  --tile-face: linear-gradient(180deg, #3b3b3d, #0f0f10);
+  --tile-face: #1c1c1e;
   --tile-ink: var(--gray-12);
 
   color-scheme: dark;
