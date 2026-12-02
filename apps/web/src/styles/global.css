@@ -1802,14 +1802,34 @@ button:disabled {
   cursor: not-allowed;
 }
 
+button.approve,
+button.reject {
+  display: inline-flex;
+  flex-direction: row;
+  align-items: center;
+  justify-content: center;
+  height: 40px;
+  margin-top: 0;
+  border: 0;
+  animation: none;
+  padding: 0 14px;
+  border-radius: 12px;
+  font-size: 14px;
+  font-weight: 600;
+  color: #fff;
+}
+
 button.approve {
-  background: var(--green-11);
-  color: var(--bg-base);
+  background: var(--green-9);
 }
 
 button.reject {
-  background: var(--red-11);
-  color: var(--bg-base);
+  background: var(--red-9);
+}
+
+button.approve:hover:not(:disabled),
+button.reject:hover:not(:disabled) {
+  filter: brightness(1.1);
 }
 
 button.chip {
@@ -1830,6 +1850,7 @@ button.link {
 .actions {
   display: flex;
   flex-wrap: wrap;
+  align-items: center;
   gap: 8px;
 }
 

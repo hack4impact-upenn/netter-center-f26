@@ -1,8 +1,9 @@
 import type { ReactNode } from "react";
-import { ExternalLink, RefreshCw, Send } from "lucide-react";
+import { Send } from "lucide-react";
 import type { BlastFrequency } from "../types";
 import { useClearance } from "../state/clearance";
-import { box, viewers } from "../data/sample";
+import { viewers } from "../data/sample";
+import { BoxConnection } from "../components/BoxConnection";
 import {
   CORE_DOCS,
   DOCS,
@@ -14,8 +15,6 @@ import {
 import {
   Badge,
   Button,
-  ButtonAnchor,
-  Card,
   Field,
   Input,
   PageHeader,
@@ -117,49 +116,7 @@ export default function Settings() {
         title="Box connection"
         description="One dedicated reader account lists folder and file names. It can't open or download documents."
       >
-        <Card>
-          <dl className="facts" style={{ margin: 0, border: 0, borderRadius: 16 }}>
-            <div>
-              <dt>Status</dt>
-              <dd>
-                <span className="status-line">
-                  <span className="status-line__dot" aria-hidden />
-                  Connected
-                </span>
-              </dd>
-            </div>
-            <div>
-              <dt>Reader account</dt>
-              <dd className="mono">{box.account}</dd>
-            </div>
-            <div>
-              <dt>Folder</dt>
-              <dd>{box.folder}</dd>
-            </div>
-            <div>
-              <dt>Last checked</dt>
-              <dd>{box.checkedMinutesAgo} minutes ago</dd>
-            </div>
-          </dl>
-        </Card>
-        <div className="row">
-          <Button
-            variant="secondary"
-            icon={<RefreshCw />}
-            onClick={() => toast("Box connection checked: all good")}
-          >
-            Check now
-          </Button>
-          <ButtonAnchor
-            variant="ghost"
-            icon={<ExternalLink />}
-            href={box.url}
-            target="_blank"
-            rel="noreferrer"
-          >
-            Open folder in Box
-          </ButtonAnchor>
-        </div>
+        <BoxConnection />
       </Setting>
 
       <Setting

@@ -14,6 +14,8 @@ export type FolderPage = {
     createdAt: string | null;
     modifiedAt: string | null;
   }[];
+  /** Direct-child folders: names and IDs only. */
+  folders: { id: string; name: string }[];
   nextMarker: string | null;
 };
 
@@ -116,10 +118,20 @@ export function readFolderPage(value: unknown, request: FolderPageRequest): Fold
       modifiedAt: timestamp(file.modifiedAt),
     };
   });
+  if (page.folders !== undefined && !Array.isArray(page.folders))
+    throw new BoxListingError("upstream");
+  const folders = (page.folders ?? []).map((value: unknown) => {
+    const folder = record(value);
+    if (!isBoxId(folder.id) || typeof folder.name !== "string" || !folder.name) {
+      throw new BoxListingError("upstream");
+    }
+    return { id: folder.id, name: folder.name };
+  });
   return {
     folderId: request.folderId,
     folderName: page.folderName,
     files,
+    folders,
     nextMarker: page.nextMarker,
   };
 }

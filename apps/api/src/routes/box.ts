@@ -3,7 +3,11 @@ import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { inspectBoxConfiguration } from "../integrations/box/config";
 import { createBoxConnectionService } from "../integrations/box/connection-service";
 import { createBoxOAuth } from "../integrations/box/oauth";
-import { BoxListingError, readPageRequest } from "../integrations/box/listing-contract";
+import {
+  BoxListingError,
+  readPageRequest,
+  type FolderPage,
+} from "../integrations/box/listing-contract";
 import {
   createListingWorkerClient,
   inspectListingWorker,
@@ -163,7 +167,96 @@ export function createBoxRoutes(
           return fetchPage();
         throw error;
       });
-      return c.json(page);
+      return c.json({
+        folderId: page.folderId,
+        folderName: page.folderName,
+        files: page.files,
+        nextMarker: page.nextMarker,
+      });
+    } catch (error) {
+      if (!(error instanceof BoxListingError)) throw error;
+      const safe =
+        error.code === "token_rejected" ? new BoxListingError("upstream") : error;
+      if (safe.retryAfter !== undefined) c.header("Retry-After", safe.retryAfter);
+      return c.json({ code: safe.code, error: safe.message }, safe.status);
+    }
+  });
+
+  // One grant on a big folder covers the student folders inside it. The restricted
+  // token minted for the granted folder is valid for its contents, so the exact-ID
+  // grant check above still runs once, on the folder the caller asked for.
+  box.get("/folders/:folderId/overview", auth, async (c) => {
+    if (new URL(c.req.url).search) {
+      return c.json({ error: "Unexpected query parameters" }, 400);
+    }
+    const root = readPageRequest(c.req.param("folderId"), 1000, undefined);
+    if (!root) return c.json({ error: "Invalid folder ID" }, 400);
+    if (!setup?.listFolder) {
+      return c.json({ code: "unavailable", error: "Box listing is unavailable" }, 503);
+    }
+
+    const { service, listFolder } = setup;
+    const listAll = async (folderId: string, token: string) => {
+      const files: FolderPage["files"] = [];
+      const folders: FolderPage["folders"] = [];
+      let name = "";
+      let marker: string | undefined;
+      for (let pages = 0; pages < 20; pages++) {
+        const page = await listFolder({ folderId, limit: 1000, marker }, token);
+        name = page.folderName;
+        files.push(...page.files);
+        folders.push(...page.folders);
+        if (!page.nextMarker) return { name, files, folders };
+        marker = page.nextMarker;
+      }
+      throw new BoxListingError("upstream");
+    };
+    const run = async (token: string) => {
+      const top = await listAll(root.folderId, token);
+      const students: {
+        folderId: string;
+        folderName: string;
+        files?: FolderPage["files"];
+        error?: string;
+      }[] = [];
+      const subfolders = top.folders.slice(0, 500);
+      for (let i = 0; i < subfolders.length; i += 5) {
+        const batch = subfolders.slice(i, i + 5);
+        const results = await Promise.all(
+          batch.map(async (folder) => {
+            try {
+              const listing = await listAll(folder.id, token);
+              return {
+                folderId: folder.id,
+                folderName: folder.name,
+                files: listing.files,
+              };
+            } catch (error) {
+              if (error instanceof BoxListingError && error.code === "token_rejected")
+                throw error;
+              return {
+                folderId: folder.id,
+                folderName: folder.name,
+                error: "Could not read this folder",
+              };
+            }
+          })
+        );
+        students.push(...results);
+      }
+      return { folderId: root.folderId, folderName: top.name, students };
+    };
+
+    try {
+      const mint = () => service.folderListingToken(c.get("userId"), root.folderId);
+      const result = await mint()
+        .then(run)
+        .catch(async (error: unknown) => {
+          if (error instanceof BoxListingError && error.code === "token_rejected")
+            return run(await mint());
+          throw error;
+        });
+      return c.json(result);
     } catch (error) {
       if (!(error instanceof BoxListingError)) throw error;
       const safe =
