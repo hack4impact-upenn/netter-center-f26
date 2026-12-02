@@ -1400,8 +1400,8 @@ textarea::placeholder {
 }
 
 .queue-row[aria-selected="true"] {
-  background: var(--interactive);
-  box-shadow: inset 0 0 0 1px var(--interactive-border);
+  background: var(--selected-row);
+  box-shadow: inset 0 0 0 1px var(--gray-7);
 }
 
 .queue-row__name {
@@ -1701,29 +1701,15 @@ textarea::placeholder {
 }
 
 :root {
-  --bg: #f6f7f9;
-  --card: #ffffff;
-  --text: #1d2330;
-  --muted: #646b78;
-  --border: #d9dde4;
-  --accent: #2c4fd6;
-  --approve: #1e7a46;
-  --reject: #b3261e;
-  --chip: #eef1f6;
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --bg: #14171c;
-    --card: #1d2128;
-    --text: #e7e9ee;
-    --muted: #9aa1ad;
-    --border: #343a45;
-    --accent: #7c96ff;
-    --approve: #4cc27f;
-    --reject: #ff7b72;
-    --chip: #282d36;
-  }
+  --bg: var(--bg-base);
+  --card: var(--card-fill);
+  --text: var(--gray-12);
+  --muted: var(--gray-11);
+  --muted-bg: var(--gray-3);
+  --accent: var(--bg-accent);
+  --approve: var(--green-11);
+  --reject: var(--red-11);
+  --chip: var(--gray-3);
 }
 
 body {
@@ -1795,13 +1781,17 @@ textarea {
   color: var(--text);
 }
 
-button {
+button:not([class]),
+button.approve,
+button.reject,
+button.chip,
+button.link {
   font: inherit;
   padding: 8px 16px;
   border: none;
   border-radius: 6px;
   background: var(--accent);
-  color: #fff;
+  color: var(--text-on-accent);
   cursor: pointer;
 }
 
@@ -1811,11 +1801,13 @@ button:disabled {
 }
 
 button.approve {
-  background: var(--approve);
+  background: var(--green-11);
+  color: var(--bg-base);
 }
 
 button.reject {
-  background: var(--reject);
+  background: var(--red-11);
+  color: var(--bg-base);
 }
 
 button.chip {
@@ -1874,27 +1866,27 @@ th {
 }
 
 /* Roster, student record, reminders, and email templates. */
-.pill{display:inline-flex;align-items:center;padding:2px 8px;margin:0 4px 2px 0;border-radius:999px;font-size:12px;font-weight:500;white-space:nowrap;background:var(--muted-bg,#eef0f3);color:inherit;border:0;text-decoration:none}
-.pill--complete,.pill--affidavit{background:#e3f4e8;color:#1e7a46}
-.pill--in_progress{background:#fff1d6;color:#8a5a00}
-.pill--not_started,.pill--not_issued{background:#fde7e5;color:#b3261e}
+.pill{display:inline-flex;align-items:center;padding:2px 8px;margin:0 4px 2px 0;border-radius:999px;font-size:12px;font-weight:500;white-space:nowrap;background:var(--muted-bg);color:inherit;border:0;text-decoration:none}
+.pill--complete,.pill--affidavit{background:var(--green-3);color:var(--green-11)}
+.pill--in_progress{background:var(--amber-3);color:var(--amber-11)}
+.pill--not_started,.pill--not_issued{background:var(--red-3);color:var(--red-11)}
 .pill--na{background:transparent;border:1px solid var(--border,#d9dde4);color:var(--muted,#646b78)}
 .pill--also{background:transparent;border:1px dashed var(--border,#d9dde4);color:var(--muted,#646b78)}
 .pill-link{text-decoration:none}.pill-link:hover .pill{filter:brightness(.95)}
 button.pill{cursor:pointer}
-.table tr.band td{background:var(--muted-bg,#f4f5f7);font-weight:600;position:sticky;left:0}
-.table tr.sel td{background:#eef3ff}
+.table tr.band td{background:var(--muted-bg);font-weight:600;position:sticky;left:0}
+.table tr.sel td{background:var(--blue-3)}
 .sticky{position:sticky;left:0;background:var(--bg-base);z-index:1}
 .sticky2{position:sticky;left:44px;background:var(--bg-base);z-index:1}
 .dialog{border:1px solid var(--border,#d9dde4);border-radius:16px;padding:24px;max-width:560px;width:calc(100% - 32px)}
 .dialog::backdrop{background:rgba(0,0,0,.4)}
 .dialog__title{margin:0 0 8px}
-.preview{border:1px solid var(--border,#d9dde4);border-radius:12px;padding:12px 16px;background:var(--muted-bg,#f9fafb)}
+.preview{border:1px solid var(--border,#d9dde4);border-radius:12px;padding:12px 16px;background:var(--muted-bg)}
 .preview pre{margin:8px 0 0;font:inherit;white-space:pre-wrap}
 .history{list-style:none;margin:0;padding:0;display:grid;gap:8px}
 .templates{display:grid;grid-template-columns:220px 1fr;gap:24px;align-items:start}
 .templates__list{display:grid;gap:4px}
 .templates__item{text-align:left;padding:8px 12px;border-radius:8px;background:none;border:0;cursor:pointer;color:inherit;font:inherit}
-.templates__item.is-active{background:var(--muted-bg,#eef0f3);font-weight:600}
+.templates__item.is-active{background:var(--muted-bg);font-weight:600}
 .field > input,.field > select,.field > textarea{width:100%;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:var(--bg,transparent)}
 .field > textarea{resize:vertical}

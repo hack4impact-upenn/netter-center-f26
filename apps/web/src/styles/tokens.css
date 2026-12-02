@@ -37,6 +37,7 @@
   --interactive-hover: #dfdfdf;
   --interactive-border: #cfcfcf;
   --selected-pill: var(--bg-base);
+  --selected-row: var(--interactive);
 
   --green-3: #e9f6e9;
   --green-6: #97cf9c;
@@ -110,6 +111,7 @@
   --interactive-hover: #181a1c;
   --interactive-border: #25292c;
   --selected-pill: var(--gray-4);
+  --selected-row: var(--gray-4);
 
   --green-3: #1b2a1e;
   --green-6: #2d5736;
