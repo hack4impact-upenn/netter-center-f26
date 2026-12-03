@@ -1,18 +1,11 @@
 import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Check, ExternalLink, FileText, Info, X } from "lucide-react";
-import type { DocKey, RejectReason } from "../types";
-import { useClearance, type QueueItem } from "../state/clearance";
+import type { RejectReason } from "../types";
+import { patch, post } from "../services/api";
 import { useHotkey } from "../hooks/useHotkey";
-import { box } from "../data/sample";
-import {
-  DOCS,
-  REASON_LABEL,
-  daysAgoLabel,
-  fileName,
-  requiredDocs,
-} from "../lib/clearance";
-import { DocBadge } from "../components/DocBadge";
+import { REASON_LABEL } from "../lib/clearance";
+import { CLEARANCES, byName, fullName, useStudents, type Code, type StudentRow } from "../lib/students";
 import {
   Badge,
   Button,
@@ -29,31 +22,62 @@ import {
 
 const MOD = /Mac|iPhone|iPad/.test(navigator.userAgent) ? "⌘" : "Ctrl";
 
-/** Clearance codes from the roster, mapped onto the queue's document keys. */
-const CODE_TO_DOC: Record<string, DocKey> = {
-  PA_CHILD_ABUSE: "pca",
-  PATCH: "patch",
-  FBI_OR_AFFIDAVIT: "fbi",
-  MANDATED_REPORTER: "mandated",
-  SDP_CODE_OF_CONDUCT: "conduct",
-  INTL_AFFIDAVIT: "affidavit",
+/** Where students' folders live. Each student has one folder; the file name is the document. */
+const BOX_URL = "https://upenn.app.box.com/";
+
+/** File name inside a student's Box folder, as the folder checklist expects it. */
+const FILE: Record<Code, string> = {
+  PA_CHILD_ABUSE: "PCA",
+  PATCH: "PATCH",
+  FBI_OR_AFFIDAVIT: "FBI",
+  MANDATED_REPORTER: "MR",
+  SDP_CODE_OF_CONDUCT: "SDP",
+  INTL_AFFIDAVIT: "INTL",
 };
+const STATUS_TEXT: Record<string, string> = {
+  not_issued: "Not issued",
+  not_started: "Not started",
+  in_progress: "In progress",
+  complete: "Complete",
+  affidavit: "Affidavit",
+};
+const short = (code: Code) => CLEARANCES.find((c) => c.code === code)!.short;
+
+/** One document waiting for a decision: a required clearance that is in progress. */
+interface QueueItem {
+  key: string;
+  student: StudentRow;
+  code: Code;
+}
+
+function queueOf(students: StudentRow[]): QueueItem[] {
+  return students
+    .filter((s) => !s.archived)
+    .sort(byName)
+    .flatMap((student) =>
+      CLEARANCES.filter(({ code }) => {
+        const cell = student.clearances[code];
+        return cell.required && cell.status === "in_progress";
+      }).map(({ code }) => ({ key: `${student.id}:${code}`, student, code }))
+    );
+}
+
+const setStatus = (item: QueueItem, status: "complete" | "not_started") =>
+  patch(`/api/students/${item.student.id}/clearances/${item.code}`, { status });
 
 export default function ReviewQueue() {
-  const { queue, approve, reject } = useClearance();
+  const { students, error, reload } = useStudents();
   const toast = useToast();
   const [params] = useSearchParams();
-  const [order, setOrder] = useState<"oldest" | "newest">("oldest");
-  const items = order === "oldest" ? queue : [...queue].reverse();
-  const [selectedKey, setSelectedKey] = useState(items[0]?.key);
+  const items = queueOf(students ?? []);
+  const [selectedKey, setSelectedKey] = useState<string | undefined>();
   const studentParam = params.get("student");
   const docParam = params.get("doc");
 
   useEffect(() => {
     if (!studentParam) return;
-    const doc = docParam ? CODE_TO_DOC[docParam] : undefined;
     const match = items.find(
-      (item) => item.student.id === studentParam && (!doc || item.doc === doc)
+      (item) => item.student.id === studentParam && (!docParam || item.code === docParam)
     );
     if (match) setSelectedKey((current) => (current === match.key ? current : match.key));
   }, [studentParam, docParam, items]);
@@ -71,10 +95,14 @@ export default function ReviewQueue() {
   useHotkey("k", () => move(-1));
 
   /** Decide the current item, then land on the one after it. */
-  function decide(act: () => void, message: string) {
+  async function decide(act: () => Promise<string>) {
     setSelectedKey((items[index + 1] ?? items[index - 1])?.key);
-    act();
-    toast(message);
+    try {
+      toast(await act());
+    } catch (e) {
+      toast(e instanceof Error ? e.message : "Something went wrong");
+    }
+    await reload();
   }
 
   return (
@@ -84,7 +112,10 @@ export default function ReviewQueue() {
         description="Open each file in Box, check it by hand, then mark it here. The app reads file names only; it never opens or stores a document."
       />
 
-      {!current ? (
+      {error && <p className="status error">{error}</p>}
+      {!students && !error && <p className="muted">Loading…</p>}
+
+      {students && !current ? (
         <Card>
           <EmptyState
             art={
@@ -93,26 +124,16 @@ export default function ReviewQueue() {
               </IconTile>
             }
             title="All caught up"
-            description="New uploads show up here as soon as a file lands in a student's Box folder."
+            description="Documents that are in progress show up here for a decision."
           />
         </Card>
-      ) : (
+      ) : current ? (
         <div className="queue">
           <Card className="queue-list">
             <div className="queue-list__head">
               <span className="card__title">
                 <span className="num">{items.length}</span> to review
               </span>
-              <Segmented
-                size="sm"
-                label="Sort"
-                value={order}
-                onChange={setOrder}
-                options={[
-                  { value: "oldest", label: "Oldest" },
-                  { value: "newest", label: "Newest" },
-                ]}
-              />
             </div>
             <div
               className="queue-list__rows"
@@ -137,12 +158,12 @@ export default function ReviewQueue() {
                   }}
                 >
                   <span>
-                    <span className="queue-row__name">{item.student.name}</span>
+                    <span className="queue-row__name">{fullName(item.student)}</span>
                     <span className="queue-row__meta">
-                      {item.course?.name} · {daysAgoLabel(item.uploadedDaysAgo)}
+                      {item.student.courses.map((c) => c.name).join(", ") || "No course"}
                     </span>
                   </span>
-                  <Badge tone="outline">{DOCS[item.doc].short}</Badge>
+                  <Badge tone="outline">{short(item.code)}</Badge>
                 </button>
               ))}
             </div>
@@ -157,20 +178,32 @@ export default function ReviewQueue() {
             key={current.key}
             item={current}
             onApprove={() =>
-              decide(
-                () => approve(current.student.id, current.doc),
-                `Approved ${DOCS[current.doc].short} for ${current.student.name}`
-              )
+              void decide(async () => {
+                await setStatus(current, "complete");
+                return `Approved ${short(current.code)} for ${current.student.first_name} ${current.student.last_name}`;
+              })
             }
             onReject={(reason, note) =>
-              decide(
-                () => reject(current.student.id, current.doc, reason, note),
-                `Rejected ${DOCS[current.doc].short} and emailed ${current.student.name}`
-              )
+              void decide(async () => {
+                await setStatus(current, "not_started");
+                const name = `${current.student.first_name} ${current.student.last_name}`;
+                try {
+                  await post("/api/notifications/reject", {
+                    email: current.student.email,
+                    name,
+                    item: short(current.code),
+                    reason: note ? `${REASON_LABEL[reason]}. ${note}` : REASON_LABEL[reason],
+                  });
+                } catch (e) {
+                  const why = e instanceof Error ? e.message : "unknown error";
+                  return `Sent ${short(current.code)} back for ${name}, but the email failed: ${why}`;
+                }
+                return `Rejected ${short(current.code)} and emailed ${name}`;
+              })
             }
           />
         </div>
-      )}
+      ) : null}
     </>
   );
 }
@@ -184,7 +217,8 @@ function ReviewPanel({
   onApprove: () => void;
   onReject: (reason: RejectReason, note: string) => void;
 }) {
-  const { student, course, doc } = item;
+  const { student, code } = item;
+  const first = student.first_name;
   const [rejecting, setRejecting] = useState(false);
   const [reason, setReason] = useState<RejectReason>("wrong");
   const [note, setNote] = useState("");
@@ -192,7 +226,7 @@ function ReviewPanel({
 
   useHotkey("a", onApprove, !rejecting);
   useHotkey("r", () => setRejecting(true), !rejecting);
-  useHotkey("o", () => window.open(box.url, "_blank", "noreferrer"));
+  useHotkey("o", () => window.open(BOX_URL, "_blank", "noreferrer"));
   // From the note field, the form's own key handler cancels instead.
   useHotkey("Escape", () => setRejecting(false), rejecting);
 
@@ -205,16 +239,16 @@ function ReviewPanel({
           </IconTile>
           <div>
             <p className="muted">
-              {course?.name} · {course?.program}
+              {student.courses.map((c) => c.name).join(", ") || "No course"}
             </p>
             <h2 className="review__title display">
-              {student.name} · {DOCS[doc].short}
+              {first} {student.last_name} · {short(code)}
             </h2>
           </div>
         </div>
         <ButtonAnchor
           variant="secondary"
-          href={box.url}
+          href={BOX_URL}
           target="_blank"
           rel="noreferrer"
           icon={<ExternalLink />}
@@ -227,30 +261,34 @@ function ReviewPanel({
       <dl className="facts">
         <div>
           <dt>File in Box</dt>
-          <dd className="mono" title={fileName(student, doc)}>
-            {fileName(student, doc)}
-          </dd>
+          <dd className="mono">{FILE[code]}.pdf</dd>
         </div>
         <div>
           <dt>Document</dt>
-          <dd>{DOCS[doc].name}</dd>
+          <dd>{short(code)}</dd>
         </div>
         <div>
-          <dt>PennKey</dt>
-          <dd>{student.pennkey}</dd>
+          <dt>Student folder</dt>
+          <dd className="mono">
+            {student.last_name.toUpperCase()}_{first.toUpperCase()}
+          </dd>
         </div>
         <div>
-          <dt>Uploaded</dt>
-          <dd>{daysAgoLabel(item.uploadedDaysAgo)}</dd>
+          <dt>Email</dt>
+          <dd>{student.email}</dd>
         </div>
       </dl>
 
       <div className="review__docs">
-        <span className="subtle">All of {student.name.split(" ")[0]}'s documents</span>
+        <span className="subtle">All of {first}'s documents</span>
         <div className="doc-chips">
-          {requiredDocs(student, course).map((d) => (
-            <DocBadge key={d} doc={d} record={student.docs[d]} />
-          ))}
+          {CLEARANCES.filter(({ code: c }) => student.clearances[c].required).map(
+            ({ code: c, short: label }) => (
+              <span key={c} className={`pill pill--${student.clearances[c].status}`}>
+                {label}: {STATUS_TEXT[student.clearances[c].status]}
+              </span>
+            )
+          )}
         </div>
       </div>
 
@@ -304,14 +342,14 @@ function ReviewPanel({
               autoFocus
               value={note}
               onChange={(event) => setNote(event.target.value)}
-              placeholder={`For example: upload the full ${DOCS[doc].short} result, not the receipt.`}
+              placeholder={`For example: upload the full ${short(code)} result, not the receipt.`}
             />
           </Field>
           <div className="callout" style={{ marginTop: 0 }}>
             <Info />
             <span>
-              {student.name.split(" ")[0]} is emailed this reason, and the file in Box is
-              renamed to <span className="mono">{fileName(student, doc, true)}</span>.
+              {first} is emailed this reason and the document goes back to "Not started".
+              The file in Box is not changed.
             </span>
           </div>
           <div className="row">

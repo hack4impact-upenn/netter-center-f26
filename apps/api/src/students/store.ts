@@ -1,4 +1,5 @@
 import { execute, query } from "../integrations/database";
+import type { ClearanceCode, SettableStatus } from "./clearance-status";
 import type { ImportRow } from "./csv";
 import { DEFAULT_TEMPLATES, type EmailTemplate } from "./template-text";
 import {
@@ -173,6 +174,30 @@ export async function patchStudent(id: string, changes: PatchInput): Promise<boo
     .map((key) => `${PATCH_LABEL[key]} set to ${String(changes[key])}`)
     .join(". ");
   await addEvent(id, text);
+  return true;
+}
+
+const STATUS_TEXT: Record<SettableStatus, string> = {
+  not_started: "sent back (not started)",
+  in_progress: "marked in progress",
+  complete: "approved",
+  affidavit: "approved (affidavit)",
+};
+
+/** Returns false when the student or clearance row does not exist. */
+export async function setClearanceStatus(
+  studentId: string,
+  code: ClearanceCode,
+  status: SettableStatus
+): Promise<boolean> {
+  const rows = await query<{ id: string }>(
+    `UPDATE student_clearances SET status = ?, status_updated_at = CURRENT_TIMESTAMP
+     WHERE student_id = ? AND clearance_type_id = (SELECT id FROM clearance_types WHERE code = ?)
+     RETURNING id`,
+    [status, studentId, code]
+  );
+  if (rows.length === 0) return false;
+  await addEvent(studentId, `${code} ${STATUS_TEXT[status]}`);
   return true;
 }
 

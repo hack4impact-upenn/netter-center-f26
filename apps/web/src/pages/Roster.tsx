@@ -190,7 +190,9 @@ export default function Roster() {
                 <Fragment key={k}>
                   <tr className="band">
                     <td colSpan={colSpan}>
-                      {k} <span className="muted">· {groups.get(k)!.length}</span>
+                      <span className="band__label">
+                        {k} <span className="muted">· {groups.get(k)!.length}</span>
+                      </span>
                     </td>
                   </tr>
                   {groups.get(k)!.map((s) => (

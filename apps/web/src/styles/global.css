@@ -1897,7 +1897,9 @@ th {
 .pill--also{background:transparent;border:1px dashed var(--border,#d9dde4);color:var(--muted,#646b78)}
 .pill-link{text-decoration:none}.pill-link:hover .pill{filter:brightness(.95)}
 button.pill{cursor:pointer}
-.table tr.band td{background:var(--muted-bg);font-weight:600;position:sticky;left:0}
+.table tr.band td{background:var(--muted-bg);font-weight:600}
+/* The band cell spans every column, so only its label can stay put while the table scrolls sideways. */
+.table tr.band .band__label{position:sticky;left:16px;display:inline-block}
 .table tr.sel td{background:var(--blue-3)}
 .sticky{position:sticky;left:0;background:var(--bg-base);z-index:1}
 .sticky2{position:sticky;left:44px;background:var(--bg-base);z-index:1}

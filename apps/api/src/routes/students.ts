@@ -2,7 +2,15 @@ import { Hono } from "hono";
 import type { Context } from "hono";
 import { requireAdmin, requireAuth } from "../middleware/auth";
 import { parseRosterCsv } from "../students/csv";
-import { getStudent, importStudents, listStudents, patchStudent, validatePatch } from "../students/store";
+import { validateClearanceChange } from "../students/clearance-status";
+import {
+  getStudent,
+  importStudents,
+  listStudents,
+  patchStudent,
+  setClearanceStatus,
+  validatePatch,
+} from "../students/store";
 import type { AppEnv } from "../types";
 
 const students = new Hono<AppEnv>();
@@ -44,6 +52,16 @@ students.patch("/:id", async (c) => {
   if (!updated) return c.json({ error: "Student not found" }, 404);
   const student = await getStudent(c.req.param("id"));
   return c.json({ student });
+});
+
+// Approve, reject, or otherwise set one clearance. Used by the Review queue.
+students.patch("/:id/clearances/:code", async (c) => {
+  const body = await readBody(c);
+  const parsed = validateClearanceChange(c.req.param("code"), body.status);
+  if ("error" in parsed) return c.json({ error: parsed.error }, 400);
+  const found = await setClearanceStatus(c.req.param("id"), parsed.code, parsed.status);
+  if (!found) return c.json({ error: "Student or clearance not found" }, 404);
+  return c.json({ student: await getStudent(c.req.param("id")) });
 });
 
 export default students;
