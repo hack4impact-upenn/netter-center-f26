@@ -34,7 +34,15 @@ export type ClearanceStatus =
   | "affidavit"
   | "not_applicable";
 
-export type Cell = { status: ClearanceStatus; required: boolean; label: string | null };
+export type Cell = {
+  status: ClearanceStatus;
+  required: boolean;
+  label: string | null;
+  /** The Box file that satisfies this clearance, once a sync has seen it. */
+  box_file_id: string | null;
+  /** When the status last changed. For in-progress items, when they entered the review queue. */
+  status_updated_at: string | null;
+};
 
 export type Named = { id: string; name: string };
 
@@ -87,7 +95,12 @@ export function toStudentRow(
   student: DbStudent,
   courses: Named[],
   programs: Named[],
-  statuses: { code: string; status: string | null }[],
+  statuses: {
+    code: string;
+    status: string | null;
+    box_file_id?: string | null;
+    status_updated_at?: string | null;
+  }[],
   lastReminded: string | null
 ): StudentRow {
   const rules: StudentForRules = {
@@ -97,14 +110,16 @@ export function toStudentRow(
     is_international: student.is_international,
     in_sdp: student.in_sdp,
   };
-  const byCode = new Map(statuses.map((row) => [row.code, asStatus(row.status)]));
+  const byCode = new Map(statuses.map((row) => [row.code, row]));
   const clearances = {} as Record<ClearanceCodeType, Cell>;
   for (const code of CLEARANCE_CODES) {
     const req = isRequired(rules, code);
     clearances[code] = {
-      status: byCode.get(code) ?? "not_issued",
+      status: asStatus(byCode.get(code)?.status),
       required: req.required,
       label: req.label,
+      box_file_id: byCode.get(code)?.box_file_id ?? null,
+      status_updated_at: byCode.get(code)?.status_updated_at ?? null,
     };
   }
   return {

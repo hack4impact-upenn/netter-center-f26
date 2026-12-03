@@ -1,4 +1,5 @@
 import { execute, query } from "../integrations/database";
+import type { SyncStudent } from "./box-sync";
 import type { ClearanceCode, SettableStatus } from "./clearance-status";
 import type { ImportRow } from "./csv";
 import { DEFAULT_TEMPLATES, type EmailTemplate } from "./template-text";
@@ -14,7 +15,13 @@ const STUDENT_COLUMNS = `id, email, first_name, last_name, school, position_type
   works_in_partner_afterschool, is_international, in_sdp, archived, box_folder_url`;
 
 type Link = { student_id: string; id: string; name: string };
-type StatusRow = { student_id: string; code: string; status: string | null };
+type StatusRow = {
+  student_id: string;
+  code: string;
+  status: string | null;
+  box_file_id: string | null;
+  status_updated_at: string | null;
+};
 type ReminderRow = { student_id: string; last_reminded: string | null };
 
 async function attachments(ids: string[]) {
@@ -22,7 +29,15 @@ async function attachments(ids: string[]) {
     return {
       courses: new Map<string, Named[]>(),
       programs: new Map<string, Named[]>(),
-      statuses: new Map<string, { code: string; status: string | null }[]>(),
+      statuses: new Map<
+        string,
+        {
+          code: string;
+          status: string | null;
+          box_file_id: string | null;
+          status_updated_at: string | null;
+        }[]
+      >(),
       reminded: new Map<string, string | null>(),
     };
   }
@@ -41,7 +56,7 @@ async function attachments(ids: string[]) {
       ids
     ),
     query<StatusRow>(
-      `SELECT sc.student_id, ct.code, sc.status
+      `SELECT sc.student_id, ct.code, sc.status, sc.box_file_id, sc.status_updated_at
        FROM student_clearances sc JOIN clearance_types ct ON ct.id = sc.clearance_type_id
        WHERE sc.student_id IN (${marks})`,
       ids
@@ -71,7 +86,12 @@ function assemble(students: DbStudent[], extra: Awaited<ReturnType<typeof attach
       student,
       (extra.courses.get(student.id) ?? []).map(({ id, name }) => ({ id, name })),
       (extra.programs.get(student.id) ?? []).map(({ id, name }) => ({ id, name })),
-      (extra.statuses.get(student.id) ?? []).map(({ code, status }) => ({ code, status })),
+      (extra.statuses.get(student.id) ?? []).map(({ code, status, box_file_id, status_updated_at }) => ({
+        code,
+        status,
+        box_file_id,
+        status_updated_at,
+      })),
       extra.reminded.get(student.id) ?? null
     )
   );
@@ -188,7 +208,8 @@ const STATUS_TEXT: Record<SettableStatus, string> = {
 export async function setClearanceStatus(
   studentId: string,
   code: ClearanceCode,
-  status: SettableStatus
+  status: SettableStatus,
+  note?: string
 ): Promise<boolean> {
   const rows = await query<{ id: string }>(
     `UPDATE student_clearances SET status = ?, status_updated_at = CURRENT_TIMESTAMP
@@ -197,8 +218,48 @@ export async function setClearanceStatus(
     [status, studentId, code]
   );
   if (rows.length === 0) return false;
-  await addEvent(studentId, `${code} ${STATUS_TEXT[status]}`);
+  await addEvent(studentId, note ?? `${code} ${STATUS_TEXT[status]}`);
   return true;
+}
+
+/** Remember which Box file satisfies a clearance, so the Review queue can open it. */
+export async function setBoxFileId(studentId: string, code: ClearanceCode, fileId: string) {
+  await execute(
+    `UPDATE student_clearances SET box_file_id = ?
+     WHERE student_id = ? AND clearance_type_id = (SELECT id FROM clearance_types WHERE code = ?)
+       AND (box_file_id IS NULL OR box_file_id != ?)`,
+    [fileId, studentId, code, fileId]
+  );
+}
+
+/** Current students with each clearance's status and when it last changed, for the Box sync. */
+export async function listSyncTargets(): Promise<SyncStudent[]> {
+  const rows = await query<{
+    id: string;
+    first_name: string;
+    last_name: string;
+    code: ClearanceCode;
+    status: string;
+    status_updated_at: string;
+  }>(
+    `SELECT s.id, s.first_name, s.last_name, ct.code, sc.status, sc.status_updated_at
+     FROM students s
+     JOIN student_clearances sc ON sc.student_id = s.id
+     JOIN clearance_types ct ON ct.id = sc.clearance_type_id
+     WHERE s.archived = 0`
+  );
+  const byId = new Map<string, SyncStudent>();
+  for (const r of rows) {
+    const student = byId.get(r.id) ?? {
+      id: r.id,
+      first_name: r.first_name,
+      last_name: r.last_name,
+      clearances: {},
+    };
+    student.clearances[r.code] = { status: r.status, updatedAt: r.status_updated_at };
+    byId.set(r.id, student);
+  }
+  return [...byId.values()];
 }
 
 export async function addEvent(studentId: string, text: string, at = new Date().toISOString()) {

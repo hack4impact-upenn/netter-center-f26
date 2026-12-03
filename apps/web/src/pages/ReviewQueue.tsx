@@ -4,8 +4,15 @@ import { Check, ExternalLink, FileText, Info, X } from "lucide-react";
 import type { RejectReason } from "../types";
 import { patch, post } from "../services/api";
 import { useHotkey } from "../hooks/useHotkey";
-import { REASON_LABEL } from "../lib/clearance";
-import { CLEARANCES, byName, fullName, useStudents, type Code, type StudentRow } from "../lib/students";
+import { REASON_LABEL, daysAgoLabel } from "../lib/clearance";
+import {
+  CLEARANCES,
+  byName,
+  fullName,
+  useStudents,
+  type Code,
+  type StudentRow,
+} from "../lib/students";
 import {
   Badge,
   Button,
@@ -48,7 +55,21 @@ interface QueueItem {
   key: string;
   student: StudentRow;
   code: Code;
+  /** Epoch ms the item entered the queue; 0 when unknown. */
+  addedAt: number;
 }
+
+type Order = "oldest" | "newest" | "name";
+
+/** SQLite stores UTC as "YYYY-MM-DD HH:MM:SS". */
+function addedAtOf(value: string | null) {
+  if (!value) return 0;
+  const ms = Date.parse(/T/.test(value) ? value : `${value.replace(" ", "T")}Z`);
+  return Number.isFinite(ms) ? ms : 0;
+}
+
+const addedLabel = (ms: number) =>
+  ms ? `added ${daysAgoLabel(Math.floor((Date.now() - ms) / 86_400_000))}` : "";
 
 function queueOf(students: StudentRow[]): QueueItem[] {
   return students
@@ -58,7 +79,12 @@ function queueOf(students: StudentRow[]): QueueItem[] {
       CLEARANCES.filter(({ code }) => {
         const cell = student.clearances[code];
         return cell.required && cell.status === "in_progress";
-      }).map(({ code }) => ({ key: `${student.id}:${code}`, student, code }))
+      }).map(({ code }) => ({
+        key: `${student.id}:${code}`,
+        student,
+        code,
+        addedAt: addedAtOf(student.clearances[code].status_updated_at),
+      }))
     );
 }
 
@@ -69,7 +95,14 @@ export default function ReviewQueue() {
   const { students, error, reload } = useStudents();
   const toast = useToast();
   const [params] = useSearchParams();
-  const items = queueOf(students ?? []);
+  const [order, setOrder] = useState<Order>("oldest");
+  const byName = queueOf(students ?? []);
+  const items =
+    order === "name"
+      ? byName
+      : [...byName].sort((a, b) =>
+          order === "oldest" ? a.addedAt - b.addedAt : b.addedAt - a.addedAt
+        );
   const [selectedKey, setSelectedKey] = useState<string | undefined>();
   const studentParam = params.get("student");
   const docParam = params.get("doc");
@@ -134,6 +167,17 @@ export default function ReviewQueue() {
               <span className="card__title">
                 <span className="num">{items.length}</span> to review
               </span>
+              <Segmented
+                size="sm"
+                label="Sort"
+                value={order}
+                onChange={setOrder}
+                options={[
+                  { value: "oldest", label: "Oldest" },
+                  { value: "newest", label: "Newest" },
+                  { value: "name", label: "A–Z" },
+                ]}
+              />
             </div>
             <div
               className="queue-list__rows"
@@ -160,7 +204,12 @@ export default function ReviewQueue() {
                   <span>
                     <span className="queue-row__name">{fullName(item.student)}</span>
                     <span className="queue-row__meta">
-                      {item.student.courses.map((c) => c.name).join(", ") || "No course"}
+                      {[
+                        item.student.courses.map((c) => c.name).join(", ") || "No course",
+                        addedLabel(item.addedAt),
+                      ]
+                        .filter(Boolean)
+                        .join(" · ")}
                     </span>
                   </span>
                   <Badge tone="outline">{short(item.code)}</Badge>
@@ -192,7 +241,9 @@ export default function ReviewQueue() {
                     email: current.student.email,
                     name,
                     item: short(current.code),
-                    reason: note ? `${REASON_LABEL[reason]}. ${note}` : REASON_LABEL[reason],
+                    reason: note
+                      ? `${REASON_LABEL[reason]}. ${note}`
+                      : REASON_LABEL[reason],
                   });
                 } catch (e) {
                   const why = e instanceof Error ? e.message : "unknown error";
@@ -219,6 +270,8 @@ function ReviewPanel({
 }) {
   const { student, code } = item;
   const first = student.first_name;
+  const fileId = student.clearances[code].box_file_id;
+  const boxUrl = fileId ? `${BOX_URL}file/${fileId}` : BOX_URL;
   const [rejecting, setRejecting] = useState(false);
   const [reason, setReason] = useState<RejectReason>("wrong");
   const [note, setNote] = useState("");
@@ -226,7 +279,7 @@ function ReviewPanel({
 
   useHotkey("a", onApprove, !rejecting);
   useHotkey("r", () => setRejecting(true), !rejecting);
-  useHotkey("o", () => window.open(BOX_URL, "_blank", "noreferrer"));
+  useHotkey("o", () => window.open(boxUrl, "_blank", "noreferrer"));
   // From the note field, the form's own key handler cancels instead.
   useHotkey("Escape", () => setRejecting(false), rejecting);
 
@@ -248,7 +301,7 @@ function ReviewPanel({
         </div>
         <ButtonAnchor
           variant="secondary"
-          href={BOX_URL}
+          href={boxUrl}
           target="_blank"
           rel="noreferrer"
           icon={<ExternalLink />}
@@ -261,7 +314,10 @@ function ReviewPanel({
       <dl className="facts">
         <div>
           <dt>File in Box</dt>
-          <dd className="mono">{FILE[code]}.pdf</dd>
+          <dd className="mono">
+            {FILE[code]}.pdf
+            {!fileId && <span className="muted"> (run Sync to roster to link it)</span>}
+          </dd>
         </div>
         <div>
           <dt>Document</dt>

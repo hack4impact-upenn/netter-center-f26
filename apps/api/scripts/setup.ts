@@ -61,6 +61,15 @@ export async function ensureStudentColumns(runQuery = query) {
   }
 }
 
+export async function ensureClearanceColumns(runQuery = query) {
+  const columns = await runQuery<{ name: string }>("PRAGMA table_info(student_clearances)");
+  const names = new Set(columns.map(({ name }) => name));
+  if (names.size === 0) return;
+  if (!names.has("box_file_id")) {
+    await runQuery("ALTER TABLE student_clearances ADD COLUMN box_file_id TEXT");
+  }
+}
+
 export async function ensureUserRoleColumn(runQuery = query) {
   async function hasRoleColumn() {
     const columns = await runQuery<{ name: string }>("PRAGMA table_info(users)");
@@ -91,6 +100,7 @@ async function setup() {
 
   await ensureUserRoleColumn();
   await ensureStudentColumns();
+  await ensureClearanceColumns();
 
   // 2. Overview view
   await runSqlFile(

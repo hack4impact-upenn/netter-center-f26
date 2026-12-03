@@ -132,6 +132,7 @@ CREATE TABLE IF NOT EXISTS student_clearances (
   clearance_type_id INTEGER NOT NULL REFERENCES clearance_types(id) ON DELETE CASCADE,
   status TEXT NOT NULL DEFAULT 'not_issued' CHECK (status IN ('not_issued', 'not_started', 'in_progress', 'complete', 'affidavit', 'not_applicable')),
   status_updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  box_file_id TEXT,
   UNIQUE (student_id, clearance_type_id),
   -- "affidavit" status is only valid for FBI_OR_AFFIDAVIT (clearance_type_id = 3)
   CHECK (status != 'affidavit' OR clearance_type_id = 3)

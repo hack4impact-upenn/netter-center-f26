@@ -53,6 +53,7 @@ export function BoxConnection() {
   const [folderId, setFolderId] = useState("");
   const [overview, setOverview] = useState<Overview | null>(null);
   const [listing, setListing] = useState(false);
+  const [syncing, setSyncing] = useState(false);
   const [listError, setListError] = useState<string | null>(null);
 
   const refresh = useCallback(async () => {
@@ -93,6 +94,31 @@ export function BoxConnection() {
       setOverview(null);
     } catch (err) {
       toast(message(err));
+    }
+  }
+
+  async function sync() {
+    setSyncing(true);
+    try {
+      const res = await post<{
+        updated: number;
+        unmatchedFolders: string[];
+        ambiguousFolders: string[];
+        unreadableFolders: string[];
+      }>(`/api/box/folders/${encodeURIComponent(folderId.trim())}/sync`, undefined);
+      const skipped = [
+        ...res.unmatchedFolders,
+        ...res.ambiguousFolders,
+        ...res.unreadableFolders,
+      ];
+      toast(
+        `${res.updated} document${res.updated === 1 ? "" : "s"} moved to the Review queue` +
+          (skipped.length ? `. Skipped (no single match): ${skipped.join(", ")}` : "")
+      );
+    } catch (err) {
+      toast(message(err));
+    } finally {
+      setSyncing(false);
     }
   }
 
@@ -167,13 +193,22 @@ export function BoxConnection() {
               placeholder="Folder ID, e.g. 123456789"
             />
           </Field>
-          <Button
-            type="submit"
-            variant="secondary"
-            disabled={!folderId.trim() || listing}
-          >
-            {listing ? "Loading…" : "Load students"}
-          </Button>
+          <div className="row">
+            <Button
+              type="submit"
+              variant="secondary"
+              disabled={!folderId.trim() || listing}
+            >
+              {listing ? "Loading…" : "Load students"}
+            </Button>
+            <Button
+              type="button"
+              disabled={!folderId.trim() || syncing}
+              onClick={() => void sync()}
+            >
+              {syncing ? "Syncing…" : "Sync to roster"}
+            </Button>
+          </div>
         </form>
       )}
       {listError && <p className="error">{listError}</p>}

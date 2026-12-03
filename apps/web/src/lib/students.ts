@@ -21,7 +21,15 @@ export type Status =
   | "not_applicable";
 
 /** What the API must return per clearance (see the overview endpoint change). */
-export type Cell = { status: Status; required: boolean; label: string | null };
+export type Cell = {
+  status: Status;
+  required: boolean;
+  label: string | null;
+  /** Set once a Box sync has seen the file; lets the Review queue open it. */
+  box_file_id: string | null;
+  /** UTC "YYYY-MM-DD HH:MM:SS". For in-progress items, when they entered the queue. */
+  status_updated_at: string | null;
+};
 
 export type StudentRow = {
   id: string;
