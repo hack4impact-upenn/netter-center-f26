@@ -40,11 +40,11 @@ export function Logo({ size = 24 }: { size?: number }) {
 }
 
 function useNavItems(): NavItem[] {
-  const { viewer, queue, courseById } = useClearance();
+  const { viewer, queue } = useClearance();
   if (viewer.role === "ta") {
-    return viewer.courseIds.map((id, i) => ({
-      to: i === 0 ? "/class" : `/class/${id}`,
-      label: viewer.courseIds.length > 1 ? (courseById(id)?.name ?? id) : "My class",
+    return viewer.courses.map((course, i) => ({
+      to: i === 0 ? "/class" : `/class/${course.id}`,
+      label: viewer.courses.length > 1 ? course.name : "My class",
       icon: Users,
     }));
   }

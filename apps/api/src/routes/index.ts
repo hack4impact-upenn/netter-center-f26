@@ -6,6 +6,7 @@ import notifications from "./notifications";
 import students from "./students";
 import templates from "./templates";
 import team from "./team";
+import classes from "./class";
 
 export function registerRoutes(app: Hono) {
   app.route("/api/auth", auth);
@@ -15,4 +16,5 @@ export function registerRoutes(app: Hono) {
   app.route("/api/students", students);
   app.route("/api/templates", templates);
   app.route("/api/team", team);
+  app.route("/api/class", classes);
 }

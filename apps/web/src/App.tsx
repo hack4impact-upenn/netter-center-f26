@@ -17,7 +17,15 @@ import Templates from "./pages/Templates";
 import { ApiError, get, getToken, setToken } from "./services/api";
 import type { Role } from "./types";
 
-type Me = { user: { id: string; email: string; name: string | null; role: Role } };
+type Me = {
+  user: {
+    id: string;
+    email: string;
+    name: string | null;
+    role: Role;
+    courses: { id: string; name: string }[];
+  };
+};
 
 /** Holds the pages back until the API has said who is signed in. */
 function RequireSignIn() {
@@ -30,8 +38,7 @@ function RequireSignIn() {
     if (!getToken()) return;
     get<Me>("/api/auth/me")
       .then(({ user }) => {
-        // Course assignments aren't stored yet, so no account has any.
-        setViewer({ ...user, name: user.name || user.email, courseIds: [] });
+        setViewer({ ...user, name: user.name || user.email });
         setState("ready");
       })
       .catch((err) => {

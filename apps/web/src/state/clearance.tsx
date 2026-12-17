@@ -8,7 +8,6 @@ import type {
   Viewer,
 } from "../types";
 import * as sample from "../data/sample";
-import { progressOf } from "../lib/clearance";
 
 export interface QueueItem {
   key: string;
@@ -30,8 +29,6 @@ interface ClearanceStore {
   setBlast: (patch: Partial<BlastSettings>) => void;
   approve: (studentId: string, doc: DocKey) => void;
   reject: (studentId: string, doc: DocKey, reason: RejectReason, note: string) => void;
-  /** Emails every incomplete student in these courses; returns how many. */
-  remind: (courseIds: string[]) => number;
   toggleExtraDoc: (courseId: string, doc: DocKey) => void;
 }
 
@@ -49,7 +46,7 @@ export function ClearanceProvider({ children }: { children: ReactNode }) {
     name: "",
     email: "",
     role: "ta",
-    courseIds: [],
+    courses: [],
   });
   const [courses, setCourses] = useState(sample.courses);
   const [students, setStudents] = useState(sample.students);
@@ -95,17 +92,6 @@ export function ClearanceProvider({ children }: { children: ReactNode }) {
           reason,
           note: note || undefined,
         }),
-      remind: (courseIds) => {
-        const now = new Date();
-        setCourses((all) =>
-          all.map((c) => (courseIds.includes(c.id) ? { ...c, lastReminder: now } : c))
-        );
-        return students.filter(
-          (s) =>
-            courseIds.includes(s.courseId) &&
-            !progressOf(s, courseById(s.courseId)).complete
-        ).length;
-      },
       toggleExtraDoc: (courseId, doc) =>
         setCourses((all) =>
           all.map((c) =>

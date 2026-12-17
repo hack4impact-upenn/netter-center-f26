@@ -10,7 +10,6 @@ import type {
   DocRecord,
   RejectReason,
   Student,
-  Viewer,
 } from "../types";
 import { addDays } from "../lib/clearance";
 
@@ -91,37 +90,6 @@ export const students: Student[] = [
   student("Olivia Martin", "c", { pca: A, patch: A, fbi: A }),
   student("Ben Carter", "c", { pca: A, patch: A, fbi: A }),
   student("Zoe Nguyen", "c", { pca: A, patch: A, fbi: redo("expired") }),
-];
-
-export const viewers: Viewer[] = [
-  {
-    id: "admin",
-    name: "Main Admin",
-    email: "admin@example.org",
-    role: "admin",
-    courseIds: [],
-  },
-  {
-    id: "ta-a",
-    name: "Course A TA",
-    email: "ta.a@example.org",
-    role: "ta",
-    courseIds: ["a"],
-  },
-  {
-    id: "ta-b",
-    name: "Course B TA",
-    email: "ta.b@example.org",
-    role: "ta",
-    courseIds: ["b"],
-  },
-  {
-    id: "director-1",
-    name: "Program 1 Director",
-    email: "director@example.org",
-    role: "ta",
-    courseIds: ["a", "b"],
-  },
 ];
 
 export const blast: BlastSettings = {
