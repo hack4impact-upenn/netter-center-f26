@@ -217,16 +217,21 @@ export async function setClearanceStatus(
   studentId: string,
   code: ClearanceCode,
   status: SettableStatus,
-  note?: string
+  note?: string,
+  reason?: string
 ): Promise<boolean> {
   const rows = await query<{ id: string }>(
-    `UPDATE student_clearances SET status = ?, status_updated_at = CURRENT_TIMESTAMP
+    `UPDATE student_clearances SET status = ?, status_updated_at = CURRENT_TIMESTAMP,
+       rejection_reason = ?
      WHERE student_id = ? AND clearance_type_id = (SELECT id FROM clearance_types WHERE code = ?)
      RETURNING id`,
-    [status, studentId, code]
+    [status, reason ?? null, studentId, code]
   );
   if (rows.length === 0) return false;
-  await addEvent(studentId, note ?? `${code} ${STATUS_TEXT[status]}`);
+  await addEvent(
+    studentId,
+    note ?? `${code} ${STATUS_TEXT[status]}${reason ? `: ${reason}` : ""}`
+  );
   return true;
 }
 

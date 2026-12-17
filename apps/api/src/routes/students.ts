@@ -3,6 +3,8 @@ import type { Context } from "hono";
 import { requireAdmin, requireAuth } from "../middleware/auth";
 import { parseRosterCsv } from "../students/csv";
 import { validateClearanceChange } from "../students/clearance-status";
+import { emailStudent } from "../students/notices";
+import { CLEARANCE_SHORT } from "../students/shape";
 import {
   getStudent,
   importStudents,
@@ -55,13 +57,45 @@ students.patch("/:id", async (c) => {
 });
 
 // Approve, reject, or otherwise set one clearance. Used by the Review queue.
+// A rejection with a reason emails the student; so does becoming fully compliant.
 students.patch("/:id/clearances/:code", async (c) => {
   const body = await readBody(c);
   const parsed = validateClearanceChange(c.req.param("code"), body.status);
   if ("error" in parsed) return c.json({ error: parsed.error }, 400);
-  const found = await setClearanceStatus(c.req.param("id"), parsed.code, parsed.status);
+  const reason =
+    parsed.status === "not_started" && typeof body.reason === "string"
+      ? body.reason.trim()
+      : "";
+
+  const before = await getStudent(c.req.param("id"));
+  if (!before) return c.json({ error: "Student or clearance not found" }, 404);
+  const found = await setClearanceStatus(
+    before.id,
+    parsed.code,
+    parsed.status,
+    undefined,
+    reason || undefined
+  );
   if (!found) return c.json({ error: "Student or clearance not found" }, 404);
-  return c.json({ student: await getStudent(c.req.param("id")) });
+  const student = (await getStudent(before.id))!;
+
+  // The decision is saved even if the email fails, so report that separately.
+  let emailError: string | null = null;
+  try {
+    if (reason) {
+      await emailStudent(
+        student,
+        "resubmit",
+        { reason, document: CLEARANCE_SHORT[parsed.code] },
+        c.get("userId")
+      );
+    } else if (!before.compliant && student.compliant) {
+      await emailStudent(student, "compliant", {}, c.get("userId"));
+    }
+  } catch (err) {
+    emailError = err instanceof Error ? err.message : String(err);
+  }
+  return c.json({ student, emailError });
 });
 
 export default students;

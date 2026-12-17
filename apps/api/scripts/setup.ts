@@ -68,6 +68,9 @@ export async function ensureClearanceColumns(runQuery = query) {
   if (!names.has("box_file_id")) {
     await runQuery("ALTER TABLE student_clearances ADD COLUMN box_file_id TEXT");
   }
+  if (!names.has("rejection_reason")) {
+    await runQuery("ALTER TABLE student_clearances ADD COLUMN rejection_reason TEXT");
+  }
 }
 
 export async function ensureUserRoleColumn(runQuery = query) {

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Check, ExternalLink, FileText, Info, X } from "lucide-react";
 import type { RejectReason } from "../types";
-import { patch, post } from "../services/api";
+import { patch } from "../services/api";
 import { useHotkey } from "../hooks/useHotkey";
 import { REASON_LABEL, daysAgoLabel } from "../lib/clearance";
 import {
@@ -88,8 +88,11 @@ function queueOf(students: StudentRow[]): QueueItem[] {
     );
 }
 
-const setStatus = (item: QueueItem, status: "complete" | "not_started") =>
-  patch(`/api/students/${item.student.id}/clearances/${item.code}`, { status });
+const setStatus = (item: QueueItem, status: "complete" | "not_started", reason?: string) =>
+  patch<{ emailError: string | null }>(
+    `/api/students/${item.student.id}/clearances/${item.code}`,
+    { status, reason }
+  );
 
 export default function ReviewQueue() {
   const { students, error, reload } = useStudents();
@@ -228,28 +231,23 @@ export default function ReviewQueue() {
             item={current}
             onApprove={() =>
               void decide(async () => {
-                await setStatus(current, "complete");
-                return `Approved ${short(current.code)} for ${current.student.first_name} ${current.student.last_name}`;
+                const { emailError } = await setStatus(current, "complete");
+                const name = `${current.student.first_name} ${current.student.last_name}`;
+                const done = `Approved ${short(current.code)} for ${name}`;
+                return emailError ? `${done}, but the email failed: ${emailError}` : done;
               })
             }
             onReject={(reason, note) =>
               void decide(async () => {
-                await setStatus(current, "not_started");
                 const name = `${current.student.first_name} ${current.student.last_name}`;
-                try {
-                  await post("/api/notifications/reject", {
-                    email: current.student.email,
-                    name,
-                    item: short(current.code),
-                    reason: note
-                      ? `${REASON_LABEL[reason]}. ${note}`
-                      : REASON_LABEL[reason],
-                  });
-                } catch (e) {
-                  const why = e instanceof Error ? e.message : "unknown error";
-                  return `Sent ${short(current.code)} back for ${name}, but the email failed: ${why}`;
-                }
-                return `Rejected ${short(current.code)} and emailed ${name}`;
+                const { emailError } = await setStatus(
+                  current,
+                  "not_started",
+                  note ? `${REASON_LABEL[reason]}. ${note}` : REASON_LABEL[reason]
+                );
+                return emailError
+                  ? `Sent ${short(current.code)} back for ${name}, but the email failed: ${emailError}`
+                  : `Rejected ${short(current.code)} and emailed ${name}`;
               })
             }
           />

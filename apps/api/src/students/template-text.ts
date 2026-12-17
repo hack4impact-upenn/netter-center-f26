@@ -31,6 +31,12 @@ export const DEFAULT_TEMPLATES: EmailTemplate[] = [
     subject: "Please resubmit your {document}",
     body: "Hi {first_name},\n\nYour {document} needs a new copy.\n\n{reason}\n\nUpload it here: {upload_link}",
   },
+  {
+    key: "compliant",
+    name: "All cleared",
+    subject: "Your clearances are complete",
+    body: "Hi {first_name},\n\nAll of your required clearances have been approved. No further action is needed.",
+  },
 ];
 
 export function unknownVariables(...parts: string[]): string[] {
