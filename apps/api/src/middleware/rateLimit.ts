@@ -17,7 +17,9 @@ setInterval(() => {
 
 export function rateLimit(maxRequests: number, windowMs: number) {
   return createMiddleware(async (c, next) => {
-    const ip = c.req.header("x-forwarded-for") || "unknown";
+    // A caller can send their own x-forwarded-for. Only the last entry, added by
+    // the proxy in front of us, can be trusted.
+    const ip = c.req.header("x-forwarded-for")?.split(",").pop()?.trim() || "unknown";
     const key = `${ip}:${c.req.path}`;
     const now = Date.now();
 

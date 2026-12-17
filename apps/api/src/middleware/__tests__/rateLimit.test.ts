@@ -30,4 +30,15 @@ describe("rateLimit middleware", () => {
     const body = await res3.json();
     expect(body.error).toContain("Too many requests");
   });
+
+  it("is not bypassed by a forged x-forwarded-for", async () => {
+    const app = new Hono();
+    app.use("*", rateLimit(1, 60000));
+    app.get("/forged", (c) => c.json({ ok: true }));
+    const from = (forged: string) =>
+      app.request("/forged", { headers: { "x-forwarded-for": `${forged}, 9.9.9.9` } });
+
+    expect((await from("1.1.1.1")).status).toBe(200);
+    expect((await from("2.2.2.2")).status).toBe(429);
+  });
 });
