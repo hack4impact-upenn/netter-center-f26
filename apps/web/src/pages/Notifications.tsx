@@ -581,7 +581,7 @@ export default function Notifications() {
         if (err instanceof ApiError && err.status === 401)
           setAccessError("Please log in first.");
         else if (err instanceof ApiError && err.status === 403)
-          setAccessError("Your account isn't on the staff list (ADMIN_EMAILS).");
+          setAccessError("Only admins can use this page.");
         else
           setAccessError(
             err instanceof Error ? err.message : "Couldn't load the dashboard."

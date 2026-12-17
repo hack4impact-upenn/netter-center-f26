@@ -29,7 +29,6 @@ const ENV_VARS: EnvVar[] = [
   // Email (Resend)
   { name: "RESEND_API_KEY", required: false, integration: "email" },
   { name: "EMAIL_FROM", required: false, integration: "email" },
-  { name: "ADMIN_EMAILS", required: false, integration: "email" },
   { name: "FILE_NAME_FORMAT", required: false, integration: "email" },
 
   // LLM

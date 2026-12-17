@@ -1,9 +1,7 @@
 import { describe, it, expect, beforeAll, beforeEach, mock } from "bun:test";
 import { Hono } from "hono";
 
-const ADMIN = "staff@example.com";
-
-let currentUserEmail = ADMIN;
+let currentRole = "admin";
 const allUserRows = [
   { email: "a@example.com", name: "Ann" },
   { email: "b@example.com", name: null },
@@ -11,10 +9,9 @@ const allUserRows = [
 
 const mockQuery = mock((sql: string) => {
   if (sql.includes("FROM sessions")) {
-    return Promise.resolve([{ user_id: "user-1", expires_at: "2099-01-01" }]);
-  }
-  if (sql.includes("SELECT email FROM users WHERE id")) {
-    return Promise.resolve([{ email: currentUserEmail }]);
+    return Promise.resolve([
+      { user_id: "user-1", expires_at: "2099-01-01", role: currentRole },
+    ]);
   }
   if (sql.includes("SELECT email, name FROM users")) {
     return Promise.resolve(allUserRows);
@@ -51,14 +48,13 @@ function post(path: string, body: unknown, headers: Record<string, string> = aut
 let app: Hono;
 
 beforeAll(async () => {
-  process.env.ADMIN_EMAILS = `other@example.com, ${ADMIN.toUpperCase()}`;
   const { default: routes } = await import("../notifications");
   app = new Hono();
   app.route("/api/notifications", routes);
 });
 
 beforeEach(() => {
-  currentUserEmail = ADMIN;
+  currentRole = "admin";
   delete process.env.FILE_NAME_FORMAT;
   mockSendEmail.mockClear();
   mockSendBatch.mockClear();
@@ -76,8 +72,8 @@ describe("access control", () => {
     expect(res.status).toBe(401);
   });
 
-  it("returns 403 for users not in ADMIN_EMAILS", async () => {
-    currentUserEmail = "student@example.com";
+  it("returns 403 for non-admins", async () => {
+    currentRole = "ta";
     const res = await post("/approve", { email: "x@example.com" });
     expect(res.status).toBe(403);
     expect(mockSendEmail).not.toHaveBeenCalled();

@@ -9,8 +9,7 @@ import {
   customEmail,
 } from "../integrations/email/templates";
 import { isValidFileName } from "../integrations/email/fileName";
-import { requireAuth } from "../middleware/auth";
-import { requireAdmin } from "../middleware/admin";
+import { requireAdmin, requireAuth } from "../middleware/auth";
 import {
   deliver,
   isEmail,
