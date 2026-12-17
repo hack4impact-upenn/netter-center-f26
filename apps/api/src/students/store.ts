@@ -24,6 +24,16 @@ type StatusRow = {
 };
 type ReminderRow = { student_id: string; last_reminded: string | null };
 
+/** Runs an IN (...) query in batches, since D1 allows at most 100 parameters per query. */
+async function queryByIds<T>(sql: (marks: string) => string, ids: string[]): Promise<T[]> {
+  const batches: string[][] = [];
+  for (let i = 0; i < ids.length; i += 100) batches.push(ids.slice(i, i + 100));
+  const rows = await Promise.all(
+    batches.map((batch) => query<T>(sql(batch.map(() => "?").join(", ")), batch))
+  );
+  return rows.flat();
+}
+
 async function attachments(ids: string[]) {
   if (ids.length === 0) {
     return {
@@ -41,28 +51,27 @@ async function attachments(ids: string[]) {
       reminded: new Map<string, string | null>(),
     };
   }
-  const marks = ids.map(() => "?").join(", ");
   const [courses, programs, statuses, reminded] = await Promise.all([
-    query<Link>(
-      `SELECT sc.student_id, c.id, c.code AS name
+    queryByIds<Link>(
+      (marks) => `SELECT sc.student_id, c.id, c.code AS name
        FROM student_courses sc JOIN courses c ON c.id = sc.course_id
        WHERE sc.student_id IN (${marks})`,
       ids
     ),
-    query<Link>(
-      `SELECT sp.student_id, p.id, p.name
+    queryByIds<Link>(
+      (marks) => `SELECT sp.student_id, p.id, p.name
        FROM student_programs sp JOIN programs p ON p.id = sp.program_id
        WHERE sp.student_id IN (${marks})`,
       ids
     ),
-    query<StatusRow>(
-      `SELECT sc.student_id, ct.code, sc.status, sc.box_file_id, sc.status_updated_at
+    queryByIds<StatusRow>(
+      (marks) => `SELECT sc.student_id, ct.code, sc.status, sc.box_file_id, sc.status_updated_at
        FROM student_clearances sc JOIN clearance_types ct ON ct.id = sc.clearance_type_id
        WHERE sc.student_id IN (${marks})`,
       ids
     ),
-    query<ReminderRow>(
-      `SELECT student_id, MAX(sent_at) AS last_reminded
+    queryByIds<ReminderRow>(
+      (marks) => `SELECT student_id, MAX(sent_at) AS last_reminded
        FROM student_reminders WHERE student_id IN (${marks}) GROUP BY student_id`,
       ids
     ),
@@ -120,9 +129,8 @@ export async function getStudent(id: string): Promise<StudentDetail | null> {
 
 export async function studentsByIds(ids: string[]): Promise<StudentRow[]> {
   if (ids.length === 0) return [];
-  const marks = ids.map(() => "?").join(", ");
-  const students = await query<DbStudent>(
-    `SELECT ${STUDENT_COLUMNS} FROM students WHERE id IN (${marks})`,
+  const students = await queryByIds<DbStudent>(
+    (marks) => `SELECT ${STUDENT_COLUMNS} FROM students WHERE id IN (${marks})`,
     ids
   );
   return assemble(students, await attachments(students.map((student) => student.id)));
