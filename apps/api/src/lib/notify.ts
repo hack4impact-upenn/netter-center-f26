@@ -1,6 +1,7 @@
 import { execute } from "../integrations/database";
 import { sendEmail, sendBatch } from "../integrations/email";
-import type { EmailContent } from "../integrations/email/templates";
+import { escapeHtml, type EmailContent } from "../integrations/email/templates";
+import { replyToAddress } from "../settings/store";
 
 export type Recipient = { email: string; name?: string };
 
@@ -36,7 +37,19 @@ export async function deliver(
   build: (r: Recipient) => EmailContent,
   sentBy: string | null
 ): Promise<void> {
-  const emails = recipients.map((r) => ({ to: r.email, content: build(r) }));
+  const replyTo = await replyToAddress();
+  // Every email says where questions go, and replies are routed there.
+  const addContact = (content: EmailContent): EmailContent => {
+    if (!replyTo) return content;
+    const line = `Questions? Email ${replyTo}`;
+    return {
+      ...content,
+      replyTo,
+      text: `${content.text}\n\n${line}`,
+      html: `${content.html}<p style="color: #888; font-size: 13px;">${escapeHtml(line)}</p>`,
+    };
+  };
+  const emails = recipients.map((r) => ({ to: r.email, content: addContact(build(r)) }));
   const subject = emails[0]?.content.subject ?? "";
   let status = "sent";
   let error: string | null = null;

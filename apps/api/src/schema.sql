@@ -256,3 +256,9 @@ CREATE TABLE IF NOT EXISTS user_invites (
   user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
   expires_at TEXT NOT NULL
 );
+
+-- App-wide settings edited on the Settings page
+CREATE TABLE IF NOT EXISTS app_settings (
+  key TEXT PRIMARY KEY,
+  value TEXT NOT NULL
+);

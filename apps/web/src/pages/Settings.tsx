@@ -4,6 +4,7 @@ import type { BlastFrequency } from "../types";
 import { useClearance } from "../state/clearance";
 import { BoxConnection } from "../components/BoxConnection";
 import { TeamSettings } from "../components/TeamSettings";
+import { ReplyTo } from "../components/ReplyTo";
 import {
   CORE_DOCS,
   DOCS,
@@ -14,8 +15,6 @@ import {
 } from "../lib/clearance";
 import {
   Button,
-  Field,
-  Input,
   PageHeader,
   Segmented,
   Switch,
@@ -78,18 +77,7 @@ export default function Settings() {
             ]}
           />
         </div>
-        <Field
-          label="Replies go to"
-          htmlFor="reply-to"
-          hint="Sent from the Center's sender account, with replies routed to this address."
-        >
-          <Input
-            id="reply-to"
-            type="email"
-            value={blast.replyTo}
-            onChange={(event) => setBlast({ replyTo: event.target.value })}
-          />
-        </Field>
+        <ReplyTo />
         <div
           className="callout"
           style={{ alignItems: "center", justifyContent: "space-between", marginTop: 0 }}

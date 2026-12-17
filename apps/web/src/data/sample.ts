@@ -95,7 +95,6 @@ export const students: Student[] = [
 export const blast: BlastSettings = {
   enabled: true,
   frequency: "weekly",
-  replyTo: "compliance@example.org",
   lastSent: daysAgo(3),
   lastSentTo: 16,
 };

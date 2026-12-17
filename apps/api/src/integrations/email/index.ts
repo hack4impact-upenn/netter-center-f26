@@ -27,6 +27,7 @@ export async function sendEmail(to: string, content: EmailContent): Promise<void
     subject: content.subject,
     html: content.html,
     text: content.text,
+    replyTo: content.replyTo,
   });
   if (error) throw new Error(`Email to ${to} failed: ${error.message}`);
 }
@@ -43,6 +44,7 @@ export async function sendBatch(emails: OutgoingEmail[]): Promise<void> {
         subject: e.content.subject,
         html: e.content.html,
         text: e.content.text,
+        replyTo: e.content.replyTo,
       }))
     );
     if (error) throw new Error(`Batch email failed: ${error.message}`);

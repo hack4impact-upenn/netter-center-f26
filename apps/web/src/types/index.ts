@@ -50,7 +50,6 @@ export type BlastFrequency = "daily" | "weekly" | "biweekly";
 export interface BlastSettings {
   enabled: boolean;
   frequency: BlastFrequency;
-  replyTo: string;
   lastSent: Date;
   lastSentTo: number;
 }
