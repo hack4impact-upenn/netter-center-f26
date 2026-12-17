@@ -1,24 +1,17 @@
 import type { ReactNode } from "react";
-import { Send } from "lucide-react";
-import type { BlastFrequency } from "../types";
 import { useClearance } from "../state/clearance";
 import { BoxConnection } from "../components/BoxConnection";
 import { TeamSettings } from "../components/TeamSettings";
 import { ReplyTo } from "../components/ReplyTo";
+import { AutoReminders } from "../components/AutoReminders";
 import {
   CORE_DOCS,
   DOCS,
   EXTRA_DOCS,
-  FREQUENCY_DAYS,
-  addDays,
-  formatDay,
 } from "../lib/clearance";
 import {
-  Button,
   PageHeader,
-  Segmented,
   Switch,
-  useToast,
 } from "../components/ui";
 
 function Setting({
@@ -42,8 +35,7 @@ function Setting({
 }
 
 export default function Settings() {
-  const { blast, setBlast, courses, toggleExtraDoc, students } = useClearance();
-  const toast = useToast();
+  const { courses, toggleExtraDoc, students } = useClearance();
 
   return (
     <>
@@ -56,46 +48,8 @@ export default function Settings() {
         title="Reminder emails"
         description="A blast to every student who still has documents missing or rejected."
       >
-        <div className="row" style={{ justifyContent: "space-between" }}>
-          <span>Send automatically</span>
-          <Switch
-            label="Send reminder emails automatically"
-            checked={blast.enabled}
-            onChange={(enabled) => setBlast({ enabled })}
-          />
-        </div>
-        <div className="field">
-          <span className="field__label">How often</span>
-          <Segmented<BlastFrequency>
-            label="How often"
-            value={blast.frequency}
-            onChange={(frequency) => setBlast({ frequency })}
-            options={[
-              { value: "daily", label: "Daily" },
-              { value: "weekly", label: "Weekly" },
-              { value: "biweekly", label: "Every two weeks" },
-            ]}
-          />
-        </div>
+        <AutoReminders />
         <ReplyTo />
-        <div
-          className="callout"
-          style={{ alignItems: "center", justifyContent: "space-between", marginTop: 0 }}
-        >
-          <span>
-            Last sent {formatDay(blast.lastSent)} to {blast.lastSentTo} students
-            {blast.enabled &&
-              ` · next ${formatDay(addDays(blast.lastSent, FREQUENCY_DAYS[blast.frequency]))}`}
-          </span>
-          <Button
-            size="sm"
-            variant="secondary"
-            icon={<Send />}
-            onClick={() => toast("Preview only: sending needs the email API")}
-          >
-            Send now
-          </Button>
-        </div>
       </Setting>
 
       <Setting

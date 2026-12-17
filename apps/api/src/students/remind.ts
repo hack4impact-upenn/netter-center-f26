@@ -11,7 +11,12 @@ export async function studentRecipients(onlyMissing: boolean): Promise<Recipient
     .map((s) => ({ email: s.email, name: s.first_name }));
 }
 
-export async function remindStudents(ids: string[], sentBy: string): Promise<number> {
+/** Ids of everyone on the current roster. remindStudents skips those with nothing missing. */
+export async function studentRecipientIds(): Promise<string[]> {
+  return (await listStudents()).filter((s) => !s.archived).map((s) => s.id);
+}
+
+export async function remindStudents(ids: string[], sentBy: string | null): Promise<number> {
   const unique = [...new Set(ids)];
   const students = await studentsByIds(unique);
   const targets = students.filter((student) => missingOf(student).length > 0);

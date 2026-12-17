@@ -46,10 +46,3 @@ export interface Student {
 }
 
 export type BlastFrequency = "daily" | "weekly" | "biweekly";
-
-export interface BlastSettings {
-  enabled: boolean;
-  frequency: BlastFrequency;
-  lastSent: Date;
-  lastSentTo: number;
-}

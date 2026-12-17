@@ -1,7 +1,7 @@
 import { useNavigate } from "react-router-dom";
 import { Send } from "lucide-react";
 import { post } from "../services/api";
-import { useClearance } from "../state/clearance";
+import { useReminderSettings } from "../hooks/useReminderSettings";
 import { useHotkey } from "../hooks/useHotkey";
 import { FREQUENCY_DAYS, addDays, formatDay, pct } from "../lib/clearance";
 import { CLEARANCES, useStudents, type StudentRow } from "../lib/students";
@@ -22,7 +22,7 @@ const required = (s: StudentRow) =>
   CLEARANCES.map(({ code }) => s.clearances[code]).filter((c) => c.required);
 
 export default function Dashboard() {
-  const { blast } = useClearance();
+  const { settings: blast } = useReminderSettings();
   const { students: all, error } = useStudents();
   const navigate = useNavigate();
   const toast = useToast();
@@ -116,16 +116,20 @@ export default function Dashboard() {
           <StatTile
             label="Last reminder blast"
             aside={
-              <Badge tone={blast.enabled ? "green" : "neutral"} dot>
-                {blast.enabled ? "Automatic" : "Paused"}
+              <Badge tone={blast?.enabled ? "green" : "neutral"} dot>
+                {blast?.enabled ? "Automatic" : "Paused"}
               </Badge>
             }
-            value={formatDay(blast.lastSent)}
-            detail={`${blast.lastSentTo} non-compliant students · ${FREQUENCY_LABEL[blast.frequency]}${
-              blast.enabled
-                ? ` · next ${formatDay(addDays(blast.lastSent, FREQUENCY_DAYS[blast.frequency]))}`
-                : ""
-            }`}
+            value={blast?.lastSent ? formatDay(new Date(blast.lastSent)) : "Never"}
+            detail={
+              blast?.lastSent
+                ? `${blast.lastSentTo} non-compliant students · ${FREQUENCY_LABEL[blast.frequency]}${
+                    blast.enabled
+                      ? ` · next ${formatDay(addDays(new Date(blast.lastSent), FREQUENCY_DAYS[blast.frequency]))}`
+                      : ""
+                  }`
+                : "No blast sent yet"
+            }
             action={
               <Button size="sm" variant="secondary" onClick={() => navigate("/settings")}>
                 Change schedule

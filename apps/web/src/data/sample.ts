@@ -4,7 +4,6 @@
  * Swap this file for API calls once the roster and Box routes exist.
  */
 import type {
-  BlastSettings,
   Course,
   DocKey,
   DocRecord,
@@ -91,13 +90,6 @@ export const students: Student[] = [
   student("Ben Carter", "c", { pca: A, patch: A, fbi: A }),
   student("Zoe Nguyen", "c", { pca: A, patch: A, fbi: redo("expired") }),
 ];
-
-export const blast: BlastSettings = {
-  enabled: true,
-  frequency: "weekly",
-  lastSent: daysAgo(3),
-  lastSentTo: 16,
-};
 
 export const box = {
   account: "netter-clearances-reader",

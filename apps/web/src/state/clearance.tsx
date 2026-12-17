@@ -1,6 +1,5 @@
 import { createContext, useContext, useMemo, useState, type ReactNode } from "react";
 import type {
-  BlastSettings,
   Course,
   DocKey,
   RejectReason,
@@ -25,8 +24,6 @@ interface ClearanceStore {
   courseById: (id: string) => Course | undefined;
   students: Student[];
   queue: QueueItem[];
-  blast: BlastSettings;
-  setBlast: (patch: Partial<BlastSettings>) => void;
   approve: (studentId: string, doc: DocKey) => void;
   reject: (studentId: string, doc: DocKey, reason: RejectReason, note: string) => void;
   toggleExtraDoc: (courseId: string, doc: DocKey) => void;
@@ -50,7 +47,6 @@ export function ClearanceProvider({ children }: { children: ReactNode }) {
   });
   const [courses, setCourses] = useState(sample.courses);
   const [students, setStudents] = useState(sample.students);
-  const [blast, setBlastState] = useState(sample.blast);
 
   const store = useMemo<ClearanceStore>(() => {
     const courseById = (id: string) => courses.find((c) => c.id === id);
@@ -83,8 +79,6 @@ export function ClearanceProvider({ children }: { children: ReactNode }) {
       courseById,
       students,
       queue,
-      blast,
-      setBlast: (patch) => setBlastState((b) => ({ ...b, ...patch })),
       approve: (studentId, doc) => updateDoc(studentId, doc, { status: "approved" }),
       reject: (studentId, doc, reason, note) =>
         updateDoc(studentId, doc, {
@@ -106,7 +100,7 @@ export function ClearanceProvider({ children }: { children: ReactNode }) {
           )
         ),
     };
-  }, [viewer, courses, students, blast]);
+  }, [viewer, courses, students]);
 
   return <ClearanceContext.Provider value={store}>{children}</ClearanceContext.Provider>;
 }

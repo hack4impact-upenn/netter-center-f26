@@ -1,6 +1,7 @@
 import { query, execute } from "../integrations/database";
 import { reminderEmail } from "../integrations/email/templates";
 import { deliver, parseRecipients } from "../lib/notify";
+import { processAutoReminders } from "./blast";
 import { studentRecipients } from "../students/remind";
 
 type ReminderRow = {
@@ -71,10 +72,12 @@ export async function processDueReminders(now: Date = new Date()): Promise<numbe
 }
 
 export function startReminderScheduler(intervalMs: number = 60_000): void {
-  const tick = () =>
-    processDueReminders().catch((err) =>
-      console.error("Reminder scheduler error:", err instanceof Error ? err.message : err)
-    );
+  const report = (err: unknown) =>
+    console.error("Reminder scheduler error:", err instanceof Error ? err.message : err);
+  const tick = () => {
+    processDueReminders().catch(report);
+    processAutoReminders().catch(report);
+  };
   setInterval(tick, intervalMs);
   console.log("✓ Reminder scheduler running (checks every minute)");
 }
