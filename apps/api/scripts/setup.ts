@@ -56,6 +56,9 @@ export async function ensureStudentColumns(runQuery = query) {
   if (!names.has("archived")) {
     await runQuery("ALTER TABLE students ADD COLUMN archived INTEGER NOT NULL DEFAULT 0");
   }
+  if (!names.has("pennkey")) {
+    await runQuery("ALTER TABLE students ADD COLUMN pennkey TEXT");
+  }
   if (!names.has("box_folder_url")) {
     await runQuery("ALTER TABLE students ADD COLUMN box_folder_url TEXT");
   }

@@ -49,6 +49,7 @@ export type Named = { id: string; name: string };
 export type StudentRow = {
   id: string;
   email: string;
+  pennkey: string | null;
   first_name: string;
   last_name: string;
   school: StudentForRules["school"];
@@ -81,6 +82,7 @@ export type DbStudent = {
   in_sdp: number | boolean;
   archived: number | boolean;
   box_folder_url?: string | null;
+  pennkey?: string | null;
 };
 
 export function flag(value: number | boolean): boolean {
@@ -125,6 +127,7 @@ export function toStudentRow(
   return {
     id: student.id,
     email: student.email,
+    pennkey: student.pennkey ?? null,
     first_name: student.first_name,
     last_name: student.last_name,
     school: student.school,

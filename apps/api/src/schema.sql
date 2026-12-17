@@ -65,6 +65,7 @@ CREATE INDEX IF NOT EXISTS idx_reminders_due ON reminders(status, send_at);
 CREATE TABLE IF NOT EXISTS students (
   id TEXT PRIMARY KEY DEFAULT (lower(hex(randomblob(16)))),
   email TEXT NOT NULL UNIQUE,
+  pennkey TEXT,
   last_name TEXT NOT NULL,
   first_name TEXT NOT NULL,
   school TEXT NOT NULL DEFAULT 'other' CHECK (school IN ('SON', 'PSOM', 'other')),

@@ -83,4 +83,15 @@ describe("planBoxSync", () => {
     expect(plan.failed).toEqual(["BROKEN_FOLDER"]);
     expect(plan.changes).toEqual([]);
   });
+
+  it("uses the PennKey in a folder name to tell namesakes apart", () => {
+    const first = { ...grace("not_issued"), pennkey: "gzhao" };
+    const second = { ...grace("not_issued"), id: "s2", pennkey: "gz2" };
+    const plan = planBoxSync(
+      [first, second],
+      [{ ...pca(null)[0]!, folderName: "ZHAO_GRACE_gz2" }]
+    );
+    expect(plan.changes.map((c) => c.studentId)).toEqual(["s2"]);
+    expect(plan.ambiguous).toEqual([]);
+  });
 });

@@ -34,6 +34,7 @@ export type Cell = {
 export type StudentRow = {
   id: string;
   email: string;
+  pennkey: string | null;
   first_name: string;
   last_name: string;
   school: "SON" | "PSOM" | "other";

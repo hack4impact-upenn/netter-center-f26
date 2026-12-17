@@ -14,6 +14,7 @@ export type SyncStudent = {
   id: string;
   first_name: string;
   last_name: string;
+  pennkey?: string | null;
   clearances: Partial<Record<ClearanceCode, { status: string; updatedAt: string }>>;
 };
 
@@ -62,7 +63,12 @@ export function planBoxSync(students: SyncStudent[], folders: BoxStudentFolder[]
       failed.push(folder.folderName);
       continue;
     }
-    const matches = byKey.get(folder.folderName.normalize("NFC").toUpperCase()) ?? [];
+    // LASTNAME_FIRSTNAME_pennkey picks one student; LASTNAME_FIRSTNAME matches by name.
+    const name = folder.folderName.normalize("NFC").toUpperCase();
+    const owner = students.filter(
+      (s) => s.pennkey && name.endsWith(`_${s.pennkey.toUpperCase()}`)
+    );
+    const matches = owner.length ? owner : (byKey.get(name) ?? []);
     if (matches.length === 0) {
       unmatched.push(folder.folderName);
       continue;

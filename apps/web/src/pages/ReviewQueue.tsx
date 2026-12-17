@@ -325,6 +325,7 @@ function ReviewPanel({
           <dt>Student folder</dt>
           <dd className="mono">
             {student.last_name.toUpperCase()}_{first.toUpperCase()}
+            {student.pennkey && `_${student.pennkey}`}
           </dd>
         </div>
         <div>

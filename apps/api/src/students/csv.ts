@@ -13,6 +13,8 @@ export const IMPORT_COLUMNS = [
 
 export type ImportRow = {
   email: string;
+  /** Optional column. Blank keeps whatever is already saved. */
+  pennkey: string | null;
   first_name: string;
   last_name: string;
   school: "SON" | "PSOM" | "other";
@@ -128,8 +130,16 @@ export function parseRosterCsv(csv: string): { rows: ImportRow[] } | { error: st
     if (afterschool === null || international === null || sdp === null) {
       return { error: `Row ${at}: yes/no columns must be true or false` };
     }
+    const pennkey = index.has("pennkey") ? cell("pennkey").toLowerCase() || null : null;
+    if (pennkey && !/^[a-z0-9]+$/.test(pennkey)) {
+      return { error: `Row ${at}: pennkey can only have letters and numbers` };
+    }
+    if (pennkey && rows.some((row) => row.pennkey === pennkey)) {
+      return { error: `Row ${at}: pennkey ${pennkey} appears twice` };
+    }
     rows.push({
       email,
+      pennkey,
       first_name: first,
       last_name: last,
       school,

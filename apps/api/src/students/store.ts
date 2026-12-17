@@ -11,7 +11,7 @@ import {
   type StudentRow,
 } from "./shape";
 
-const STUDENT_COLUMNS = `id, email, first_name, last_name, school, position_type,
+const STUDENT_COLUMNS = `id, email, pennkey, first_name, last_name, school, position_type,
   works_in_partner_afterschool, is_international, in_sdp, archived, box_folder_url`;
 
 type Link = { student_id: string; id: string; name: string };
@@ -251,11 +251,12 @@ export async function listSyncTargets(): Promise<SyncStudent[]> {
     id: string;
     first_name: string;
     last_name: string;
+    pennkey: string | null;
     code: ClearanceCode;
     status: string;
     status_updated_at: string;
   }>(
-    `SELECT s.id, s.first_name, s.last_name, ct.code, sc.status, sc.status_updated_at
+    `SELECT s.id, s.first_name, s.last_name, s.pennkey, ct.code, sc.status, sc.status_updated_at
      FROM students s
      JOIN student_clearances sc ON sc.student_id = s.id
      JOIN clearance_types ct ON ct.id = sc.clearance_type_id
@@ -267,6 +268,7 @@ export async function listSyncTargets(): Promise<SyncStudent[]> {
       id: r.id,
       first_name: r.first_name,
       last_name: r.last_name,
+      pennkey: r.pennkey,
       clearances: {},
     };
     student.clearances[r.code] = { status: r.status, updatedAt: r.status_updated_at };
@@ -338,7 +340,7 @@ export async function importStudents(rows: ImportRow[]): Promise<{ added: number
     if (id) {
       await execute(
         `UPDATE students SET first_name = ?, last_name = ?, school = ?, position_type = ?,
-         works_in_partner_afterschool = ?, is_international = ?, in_sdp = ?, updated_at = CURRENT_TIMESTAMP
+         works_in_partner_afterschool = ?, is_international = ?, in_sdp = ?, pennkey = COALESCE(?, pennkey), updated_at = CURRENT_TIMESTAMP
          WHERE id = ?`,
         [
           row.first_name,
@@ -348,6 +350,7 @@ export async function importStudents(rows: ImportRow[]): Promise<{ added: number
           row.works_in_partner_afterschool ? 1 : 0,
           row.is_international ? 1 : 0,
           row.in_sdp ? 1 : 0,
+          row.pennkey,
           id,
         ]
       );
@@ -357,8 +360,8 @@ export async function importStudents(rows: ImportRow[]): Promise<{ added: number
       const [created] = await query<{ id: string }>(
         `INSERT INTO students (
            email, first_name, last_name, school, position_type,
-           works_in_partner_afterschool, is_international, in_sdp
-         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
+           works_in_partner_afterschool, is_international, in_sdp, pennkey
+         ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?) RETURNING id`,
         [
           row.email,
           row.first_name,
@@ -368,6 +371,7 @@ export async function importStudents(rows: ImportRow[]): Promise<{ added: number
           row.works_in_partner_afterschool ? 1 : 0,
           row.is_international ? 1 : 0,
           row.in_sdp ? 1 : 0,
+          row.pennkey,
         ]
       );
       id = created?.id;

@@ -25,8 +25,9 @@ export const IMPORT_COLUMNS = [
   "in_sdp",
   "programs",
   "courses",
+  "pennkey",
 ];
-const TEMPLATE = `${IMPORT_COLUMNS.join(",")}\nAlex,Kim,alex.kim@upenn.edu,other,volunteer,true,false,true,Program 1,Course A;Course B\n`;
+const TEMPLATE = `${IMPORT_COLUMNS.join(",")}\nAlex,Kim,alex.kim@upenn.edu,other,volunteer,true,false,true,Program 1,Course A;Course B,akim\n`;
 
 /**
  * Master sheet: every student once, grouped under their first course alphabetically,
