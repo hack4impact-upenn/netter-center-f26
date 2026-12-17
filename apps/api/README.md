@@ -23,10 +23,6 @@ src/
 │   ├── index.ts          # Route registration
 │   ├── auth.ts           # /api/auth — login, verify, session
 │   ├── database.ts       # /api/db — raw query (admin)
-│   ├── storage.ts        # /api/storage — file upload/download
-│   ├── llm.ts            # /api/llm — chat, ask
-│   ├── payments.ts       # /api/payments — checkout, webhooks
-│   └── intake.ts         # /api/intake — X API, RSS feeds
 ├── middleware/
 │   ├── auth.ts           # Bearer token verification via D1
 │   ├── error.ts          # Global error handler
