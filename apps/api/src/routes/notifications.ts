@@ -14,10 +14,9 @@ import {
   deliver,
   isEmail,
   parseRecipients,
-  allUsers,
   type Recipient,
 } from "../lib/notify";
-import { remindStudents } from "../students/remind";
+import { remindStudents, studentRecipients } from "../students/remind";
 import type { AppEnv } from "../types";
 
 type Body = Record<string, unknown>;
@@ -36,8 +35,11 @@ async function readBody(c: Context<AppEnv>): Promise<Body> {
 }
 
 // Bulk sends take either { all: true } or { recipients: [{ email, name? }] }.
-async function resolveRecipients(body: Body): Promise<Recipient[] | null> {
-  if (body.all === true) return allUsers();
+async function resolveRecipients(
+  body: Body,
+  onlyMissing: boolean
+): Promise<Recipient[] | null> {
+  if (body.all === true) return studentRecipients(onlyMissing);
   return parseRecipients(body.recipients);
 }
 
@@ -125,7 +127,7 @@ notifications.post("/check-file-name", async (c) => {
 // "Remind everyone" button, or remind a chosen list
 notifications.post("/remind", async (c) => {
   const body = await readBody(c);
-  const recipients = await resolveRecipients(body);
+  const recipients = await resolveRecipients(body, true);
   if (!recipients) return c.json({ error: "Provide recipients or set all: true" }, 400);
   if (recipients.length === 0) return c.json({ sent: 0 });
 
@@ -169,7 +171,7 @@ notifications.post("/custom", async (c) => {
   const message = str(body.message);
   if (!subject || !message)
     return c.json({ error: "Subject and message are required" }, 400);
-  const recipients = await resolveRecipients(body);
+  const recipients = await resolveRecipients(body, false);
   if (!recipients) return c.json({ error: "Provide recipients or set all: true" }, 400);
   if (recipients.length === 0) return c.json({ sent: 0 });
 

@@ -2,19 +2,19 @@ import { describe, it, expect, beforeAll, beforeEach, mock } from "bun:test";
 import { Hono } from "hono";
 
 let currentRole = "admin";
-const allUserRows = [
-  { email: "a@example.com", name: "Ann" },
-  { email: "b@example.com", name: null },
-];
-
 const mockQuery = mock((sql: string) => {
   if (sql.includes("FROM sessions")) {
     return Promise.resolve([
       { user_id: "user-1", expires_at: "2099-01-01", role: currentRole },
     ]);
   }
-  if (sql.includes("SELECT email, name FROM users")) {
-    return Promise.resolve(allUserRows);
+  if (sql.includes("FROM students ORDER BY")) {
+    const student = { school: "other", position_type: "volunteer", archived: 0 };
+    return Promise.resolve([
+      { ...student, id: "s1", email: "a@example.com", first_name: "Ann", last_name: "A" },
+      { ...student, id: "s2", email: "b@example.com", first_name: "Bo", last_name: "B" },
+      { ...student, id: "s3", email: "gone@example.com", first_name: "Cy", last_name: "C", archived: 1 },
+    ]);
   }
   return Promise.resolve([]);
 });
@@ -175,7 +175,7 @@ describe("POST /check-file-name", () => {
 });
 
 describe("POST /remind", () => {
-  it("reminds every user with all: true", async () => {
+  it("reminds current students, not staff, with all: true", async () => {
     const res = await post("/remind", { all: true, item: "timesheet" });
     expect(await res.json()).toEqual({ sent: 2 });
     const emails = mockSendBatch.mock.calls[0]![0];

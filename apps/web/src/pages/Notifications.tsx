@@ -266,7 +266,7 @@ function RemindEveryone({ onSent }: { onSent: () => void }) {
   return (
     <Section
       title="Remind everyone now"
-      hint="Sends a reminder to every user in the system."
+      hint="Sends a reminder to every current student who is still missing a document."
     >
       <div className="grid">
         <label>
@@ -294,7 +294,7 @@ function RemindEveryone({ onSent }: { onSent: () => void }) {
         <button
           disabled={busy}
           onClick={() => {
-            if (!confirm("Send a reminder to everyone?")) return;
+            if (!confirm("Send a reminder to every student with missing documents?")) return;
             run(async () => {
               const res = await post<{ sent: number }>("/api/notifications/remind", {
                 all: true,
@@ -315,11 +315,13 @@ function RemindEveryone({ onSent }: { onSent: () => void }) {
 }
 
 function RecipientPicker({
+  everyoneLabel,
   everyone,
   setEveryone,
   list,
   setList,
 }: {
+  everyoneLabel: string;
   everyone: boolean;
   setEveryone: (v: boolean) => void;
   list: string;
@@ -333,7 +335,7 @@ function RecipientPicker({
           checked={everyone}
           onChange={(e) => setEveryone(e.target.checked)}
         />
-        Send to everyone
+        {everyoneLabel}
       </label>
       {!everyone && (
         <label>
@@ -355,6 +357,7 @@ function CustomEmail({ onSent }: { onSent: () => void }) {
   return (
     <Section title="Write your own email">
       <RecipientPicker
+        everyoneLabel="Send to all current students"
         everyone={everyone}
         setEveryone={setEveryone}
         list={list}
@@ -374,7 +377,7 @@ function CustomEmail({ onSent }: { onSent: () => void }) {
             busy || !subject.trim() || !message.trim() || (!everyone && !list.trim())
           }
           onClick={() => {
-            if (everyone && !confirm("Send this email to everyone?")) return;
+            if (everyone && !confirm("Send this email to every current student?")) return;
             run(async () => {
               const res = await post<{ sent: number }>("/api/notifications/custom", {
                 ...(everyone ? { all: true } : { recipients: parseEmails(list) }),
@@ -447,6 +450,7 @@ function ScheduledReminders({
         <textarea rows={2} value={message} onChange={(e) => setMessage(e.target.value)} />
       </label>
       <RecipientPicker
+        everyoneLabel="Send to students with missing documents"
         everyone={everyone}
         setEveryone={setEveryone}
         list={list}
@@ -494,7 +498,7 @@ function ScheduledReminders({
                 <td>{new Date(r.send_at).toLocaleString()}</td>
                 <td>
                   {r.send_to_all
-                    ? "Everyone"
+                    ? "Students with missing documents"
                     : plural(countRecipients(r.recipients), "person")}
                 </td>
                 <td title={r.error ?? undefined}>{r.status}</td>

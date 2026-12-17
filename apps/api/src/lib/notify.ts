@@ -1,4 +1,4 @@
-import { query, execute } from "../integrations/database";
+import { execute } from "../integrations/database";
 import { sendEmail, sendBatch } from "../integrations/email";
 import type { EmailContent } from "../integrations/email/templates";
 
@@ -26,15 +26,6 @@ export function parseRecipients(value: unknown): Recipient[] | null {
     );
   }
   return out;
-}
-
-export async function allUsers(): Promise<Recipient[]> {
-  const rows = await query<{ email: string; name: string | null }>(
-    "SELECT email, name FROM users"
-  );
-  return rows.map((r) =>
-    r.name ? { email: r.email, name: r.name } : { email: r.email }
-  );
 }
 
 // Sends one personalised email per recipient and records the send in email_log.

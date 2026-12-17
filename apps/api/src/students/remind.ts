@@ -1,7 +1,15 @@
-import { deliver } from "../lib/notify";
+import { deliver, type Recipient } from "../lib/notify";
 import { missingOf } from "./shape";
-import { getTemplate, recordReminders, studentsByIds } from "./store";
+import { getTemplate, listStudents, recordReminders, studentsByIds } from "./store";
 import { templateEmail } from "./template-text";
+
+/** Everyone on the current roster, or only those still missing a required document. */
+export async function studentRecipients(onlyMissing: boolean): Promise<Recipient[]> {
+  const students = await listStudents();
+  return students
+    .filter((s) => !s.archived && (!onlyMissing || missingOf(s).length > 0))
+    .map((s) => ({ email: s.email, name: s.first_name }));
+}
 
 export async function remindStudents(ids: string[], sentBy: string): Promise<number> {
   const unique = [...new Set(ids)];

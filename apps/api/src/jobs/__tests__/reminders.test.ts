@@ -4,10 +4,12 @@ let dueRows: Record<string, unknown>[] = [];
 
 const mockQuery = mock((sql: string) => {
   if (sql.includes("FROM reminders")) return Promise.resolve(dueRows);
-  if (sql.includes("SELECT email, name FROM users")) {
+  if (sql.includes("FROM students ORDER BY")) {
+    const student = { school: "other", position_type: "volunteer", archived: 0 };
     return Promise.resolve([
-      { email: "a@example.com", name: "Ann" },
-      { email: "b@example.com", name: null },
+      { ...student, id: "s1", email: "a@example.com", first_name: "Ann", last_name: "A" },
+      { ...student, id: "s2", email: "b@example.com", first_name: "Bo", last_name: "B" },
+      { ...student, id: "s3", email: "gone@example.com", first_name: "Cy", last_name: "C", archived: 1 },
     ]);
   }
   return Promise.resolve([]);
@@ -49,7 +51,7 @@ describe("processDueReminders", () => {
     expect(mockSendEmail).not.toHaveBeenCalled();
   });
 
-  it("sends to everyone and marks the reminder sent", async () => {
+  it("sends to current students and marks the reminder sent", async () => {
     dueRows = [
       {
         id: "r1",

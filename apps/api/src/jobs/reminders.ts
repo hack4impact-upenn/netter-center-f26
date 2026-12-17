@@ -1,6 +1,7 @@
 import { query, execute } from "../integrations/database";
 import { reminderEmail } from "../integrations/email/templates";
-import { deliver, allUsers, parseRecipients } from "../lib/notify";
+import { deliver, parseRecipients } from "../lib/notify";
+import { studentRecipients } from "../students/remind";
 
 type ReminderRow = {
   id: string;
@@ -28,7 +29,7 @@ export async function processDueReminders(now: Date = new Date()): Promise<numbe
     );
 
     try {
-      let recipients = r.send_to_all ? await allUsers() : null;
+      let recipients = r.send_to_all ? await studentRecipients(true) : null;
       if (!recipients) {
         let parsed: unknown = null;
         try {
