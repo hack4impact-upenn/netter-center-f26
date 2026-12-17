@@ -19,7 +19,7 @@ export default function Login() {
         password,
       });
       setToken(token);
-      navigate("/notifications");
+      navigate("/");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Login failed");
     } finally {

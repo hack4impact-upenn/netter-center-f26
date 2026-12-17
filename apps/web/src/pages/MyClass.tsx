@@ -23,6 +23,13 @@ export default function MyClass() {
   const [query, setQuery] = useState("");
 
   const course = courseId ? courseById(courseId) : undefined;
+  if (viewer.courseIds.length === 0)
+    return (
+      <PageHeader
+        title="My class"
+        description="No classes are assigned to your account yet. Ask a Netter Center admin."
+      />
+    );
   if (!course || !viewer.courseIds.includes(course.id))
     return <Navigate to="/class" replace />;
 

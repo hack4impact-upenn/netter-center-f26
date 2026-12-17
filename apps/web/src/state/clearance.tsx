@@ -19,8 +19,9 @@ export interface QueueItem {
 }
 
 interface ClearanceStore {
+  /** The signed-in account. */
   viewer: Viewer;
-  setViewerId: (id: string) => void;
+  setViewer: (viewer: Viewer) => void;
   courses: Course[];
   courseById: (id: string) => Course | undefined;
   students: Student[];
@@ -42,7 +43,14 @@ const ClearanceContext = createContext<ClearanceStore | null>(null);
  * POST and the state a fetch.
  */
 export function ClearanceProvider({ children }: { children: ReactNode }) {
-  const [viewerId, setViewerId] = useState("admin");
+  // Least access until the API says who is signed in.
+  const [viewer, setViewer] = useState<Viewer>({
+    id: "",
+    name: "",
+    email: "",
+    role: "ta",
+    courseIds: [],
+  });
   const [courses, setCourses] = useState(sample.courses);
   const [students, setStudents] = useState(sample.students);
   const [blast, setBlastState] = useState(sample.blast);
@@ -72,8 +80,8 @@ export function ClearanceProvider({ children }: { children: ReactNode }) {
       );
 
     return {
-      viewer: sample.viewers.find((v) => v.id === viewerId) ?? sample.viewers[0]!,
-      setViewerId,
+      viewer,
+      setViewer,
       courses,
       courseById,
       students,
@@ -112,7 +120,7 @@ export function ClearanceProvider({ children }: { children: ReactNode }) {
           )
         ),
     };
-  }, [viewerId, courses, students, blast]);
+  }, [viewer, courses, students, blast]);
 
   return <ClearanceContext.Provider value={store}>{children}</ClearanceContext.Provider>;
 }

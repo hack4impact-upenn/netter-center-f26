@@ -1,5 +1,5 @@
 import { useId, useState } from "react";
-import { NavLink } from "react-router-dom";
+import { NavLink, useNavigate } from "react-router-dom";
 import {
   ChevronDown,
   FileSpreadsheet,
@@ -16,7 +16,8 @@ import {
 import { Button } from "../ui";
 import { useClearance } from "../../state/clearance";
 import { useTheme } from "../../hooks/useTheme";
-import { viewers, term } from "../../data/sample";
+import { term } from "../../data/sample";
+import { post, setToken } from "../../services/api";
 import { initials } from "../../lib/clearance";
 
 interface NavItem {
@@ -76,13 +77,22 @@ export function NavList({ onNavigate }: { onNavigate?: () => void }) {
 
 /**
  * The workspace at the top of the sidebar. Its menu opens in place, the way
- * Resend's does. Until sign-in exists it switches between sample viewers, so
- * the admin and TA views can both be checked.
+ * Resend's does, and holds the signed-in account.
  */
 export function WorkspaceSwitcher({ onSwitch }: { onSwitch?: () => void }) {
-  const { viewer, setViewerId, courseById } = useClearance();
+  const { viewer } = useClearance();
+  const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const menu = useId();
+
+  async function signOut() {
+    // The local token goes even if the server can't be reached.
+    await post("/api/auth/logout", {}).catch(() => {});
+    setToken(null);
+    onSwitch?.();
+    navigate("/login");
+  }
+
   return (
     <div
       onKeyDown={(event) => {
@@ -106,36 +116,12 @@ export function WorkspaceSwitcher({ onSwitch }: { onSwitch?: () => void }) {
         <div>
           <div className="workspace-menu__panel">
             <p className="workspace-menu__label" title={viewer.email}>
-              Viewing as {viewer.name}
+              {viewer.name} · {viewer.role === "admin" ? "Admin" : "TA"}
             </p>
-            <div
-              className="workspace-menu__group"
-              role="radiogroup"
-              aria-label="Sample viewer"
-            >
-              {viewers.map((v) => (
-                <button
-                  key={v.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={v.id === viewer.id}
-                  className="menu-item"
-                  onClick={() => {
-                    setViewerId(v.id);
-                    setOpen(false);
-                    onSwitch?.();
-                  }}
-                >
-                  <span>{v.name}</span>
-                  <span className="subtle">
-                    {v.role === "admin"
-                      ? "Admin"
-                      : v.courseIds
-                          .map((id) => courseById(id)?.name.replace("Course ", ""))
-                          .join(", ")}
-                  </span>
-                </button>
-              ))}
+            <div className="workspace-menu__group">
+              <button type="button" className="menu-item" onClick={() => void signOut()}>
+                Sign out
+              </button>
             </div>
           </div>
         </div>
