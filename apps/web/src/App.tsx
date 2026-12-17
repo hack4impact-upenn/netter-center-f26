@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Routes, Route, Navigate, Outlet } from "react-router-dom";
 
 import Login from "./pages/Login";
+import AcceptInvite from "./pages/AcceptInvite";
 import Notifications from "./pages/Notifications";
 import { Shell } from "./components/layout/Shell";
 import { useClearance } from "./state/clearance";
@@ -55,6 +56,7 @@ export default function App() {
   return (
     <Routes>
       <Route path="/login" element={<Login />} />
+      <Route path="/invite" element={<AcceptInvite />} />
       <Route element={<RequireSignIn />}>
         <Route element={<Shell />}>
           {viewer.role === "admin" ? (

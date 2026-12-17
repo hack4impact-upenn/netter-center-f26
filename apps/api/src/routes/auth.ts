@@ -2,6 +2,7 @@ import { Hono } from "hono";
 import { query, execute } from "../integrations/database";
 import { requireAuth } from "../middleware/auth";
 import { rateLimit } from "../middleware/rateLimit";
+import { acceptInvite } from "../team/invites";
 import type { AppEnv, UserRole } from "../types";
 
 const authRateLimit = rateLimit(10, 15 * 60 * 1000);
@@ -16,57 +17,21 @@ type User = {
 
 const auth = new Hono<AppEnv>();
 
-auth.post("/register", authRateLimit, async (c) => {
-  const body = await c.req.json<{
-    email?: string;
-    password?: string;
-  }>();
-
-  if (!body.email || !body.password) {
-    return c.json({ error: "Email and password are required" }, 400);
+// There is no open sign-up: admins invite people, who set a password here.
+auth.post("/accept-invite", authRateLimit, async (c) => {
+  const body = await c.req
+    .json<{ token?: string; password?: string }>()
+    .catch(() => ({}) as { token?: string; password?: string });
+  if (!body.token || !body.password) {
+    return c.json({ error: "Token and password are required" }, 400);
   }
-
   if (body.password.length < 8) {
     return c.json({ error: "Password must be at least 8 characters" }, 400);
   }
-
-  // Anyone can reach this route, so it never grants admin. See scripts/make-admin.ts.
-  const role: UserRole = "ta";
-
-  // Check if user already exists
-  const existing = await query<{ id: string }>(
-    "SELECT id FROM users WHERE email = ?",
-    [body.email]
-  );
-
-  if (existing.length > 0) {
-    return c.json({ error: "Email already registered" }, 409);
+  if (!(await acceptInvite(body.token, body.password))) {
+    return c.json({ error: "This link has expired or was already used" }, 400);
   }
-
-  const passwordHash = await Bun.password.hash(body.password);
-
-  await execute(
-    "INSERT INTO users (email, password_hash, role) VALUES (?, ?, ?)",
-    [body.email, passwordHash, role]
-  );
-
-  const users = await query<{ id: string }>(
-    "SELECT id FROM users WHERE email = ?",
-    [body.email]
-  );
-
-  // Create session
-  const token = crypto.randomUUID();
-  const sessionExpiry = new Date(
-    Date.now() + 30 * 24 * 60 * 60 * 1000
-  ).toISOString();
-
-  await execute(
-    "INSERT INTO sessions (token, user_id, expires_at) VALUES (?, ?, ?)",
-    [token, users[0]!.id, sessionExpiry]
-  );
-
-  return c.json({ token, role }, 201);
+  return c.json({ success: true });
 });
 
 auth.post("/login", authRateLimit, async (c) => {
@@ -77,8 +42,8 @@ auth.post("/login", authRateLimit, async (c) => {
   }
 
   const [user] = await query<{ id: string; password_hash: string; role: UserRole }>(
-    "SELECT id, password_hash, role FROM users WHERE email = ?",
-    [body.email]
+    "SELECT id, password_hash, role FROM users WHERE lower(email) = ?",
+    [body.email.trim().toLowerCase()]
   );
 
   if (!user) {
@@ -128,7 +93,11 @@ auth.get("/me", requireAuth, async (c) => {
     return c.json({ error: "User not found" }, 404);
   }
 
-  return c.json({ user: users[0] });
+  const courses = await query<{ id: string; name: string }>(
+    "SELECT c.id, c.code AS name FROM user_courses uc JOIN courses c ON c.id = uc.course_id WHERE uc.user_id = ? ORDER BY c.code",
+    [userId]
+  );
+  return c.json({ user: { ...users[0], courses } });
 });
 
 export default auth;

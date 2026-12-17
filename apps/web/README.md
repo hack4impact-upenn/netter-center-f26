@@ -70,7 +70,7 @@ Use the `api.ts` service or the `useApi` hook:
 // Direct call
 import { get, post } from "./services/api";
 const data = await get("/api/health");
-await post("/api/auth/register", { email: "user@example.com", password: "password123" });
+await post("/api/auth/login", { email: "user@example.com", password: "password123" });
 
 // React hook (auto-fetches on mount)
 import { useApi } from "./hooks/useApi";

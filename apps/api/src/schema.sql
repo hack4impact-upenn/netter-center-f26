@@ -238,3 +238,21 @@ CREATE TABLE IF NOT EXISTS box_folder_access (
 );
 
 CREATE INDEX IF NOT EXISTS idx_box_folder_access_connection ON box_folder_access(connection_id, user_id);
+
+-- =============================================================
+-- TA accounts
+-- =============================================================
+
+-- Which courses a TA can see
+CREATE TABLE IF NOT EXISTS user_courses (
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  course_id TEXT NOT NULL REFERENCES courses(id) ON DELETE CASCADE,
+  PRIMARY KEY (user_id, course_id)
+);
+
+-- One-time links for setting a password. Only the token's hash is stored.
+CREATE TABLE IF NOT EXISTS user_invites (
+  token_hash TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  expires_at TEXT NOT NULL
+);

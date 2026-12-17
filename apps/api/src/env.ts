@@ -10,6 +10,7 @@ type EnvVar = {
 const ENV_VARS: EnvVar[] = [
   // Core
   { name: "PORT", required: false, integration: "core" },
+  { name: "APP_URL", required: false, integration: "core" },
 
   // Cloudflare (shared by D1, R2)
   { name: "CLOUDFLARE_ACCOUNT_ID", required: true, integration: "cloudflare" },

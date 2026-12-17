@@ -5,6 +5,7 @@ import { createBoxTestRoutes } from "./box-test";
 import notifications from "./notifications";
 import students from "./students";
 import templates from "./templates";
+import team from "./team";
 
 export function registerRoutes(app: Hono) {
   app.route("/api/auth", auth);
@@ -13,4 +14,5 @@ export function registerRoutes(app: Hono) {
   app.route("/api/notifications", notifications);
   app.route("/api/students", students);
   app.route("/api/templates", templates);
+  app.route("/api/team", team);
 }

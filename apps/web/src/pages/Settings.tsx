@@ -2,8 +2,8 @@ import type { ReactNode } from "react";
 import { Send } from "lucide-react";
 import type { BlastFrequency } from "../types";
 import { useClearance } from "../state/clearance";
-import { viewers } from "../data/sample";
 import { BoxConnection } from "../components/BoxConnection";
+import { TeamSettings } from "../components/TeamSettings";
 import {
   CORE_DOCS,
   DOCS,
@@ -13,7 +13,6 @@ import {
   formatDay,
 } from "../lib/clearance";
 import {
-  Badge,
   Button,
   Field,
   Input,
@@ -44,8 +43,7 @@ function Setting({
 }
 
 export default function Settings() {
-  const { blast, setBlast, courses, courseById, toggleExtraDoc, students } =
-    useClearance();
+  const { blast, setBlast, courses, toggleExtraDoc, students } = useClearance();
   const toast = useToast();
 
   return (
@@ -169,37 +167,7 @@ export default function Settings() {
         title="Team"
         description="Admins approve documents. TAs and program directors see upload status for their own courses only."
       >
-        <div className="table-wrap">
-          <table className="table">
-            <thead>
-              <tr>
-                <th>Name</th>
-                <th>Role</th>
-                <th>Courses</th>
-              </tr>
-            </thead>
-            <tbody>
-              {viewers.map((person) => (
-                <tr key={person.id}>
-                  <td>
-                    <div className="cell-primary">{person.name}</div>
-                    <div className="cell-secondary">{person.email}</div>
-                  </td>
-                  <td>
-                    <Badge tone={person.role === "admin" ? "blue" : "neutral"}>
-                      {person.role === "admin" ? "Admin" : "TA"}
-                    </Badge>
-                  </td>
-                  <td className="muted">
-                    {person.role === "admin"
-                      ? "All"
-                      : person.courseIds.map((id) => courseById(id)?.name).join(", ")}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <TeamSettings />
       </Setting>
     </>
   );
