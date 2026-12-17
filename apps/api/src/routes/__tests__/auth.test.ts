@@ -48,6 +48,29 @@ describe("POST /api/auth/register", () => {
     expect(typeof body.token).toBe("string");
   });
 
+  it("ignores a requested admin role", async () => {
+    let callCount = 0;
+    mockQuery.mockImplementation(() =>
+      Promise.resolve(++callCount === 2 ? [{ id: "user-1" }] : [])
+    );
+
+    const res = await app.request("/api/auth/register", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        email: "sneaky@example.com",
+        password: "password123",
+        role: "admin",
+      }),
+    });
+
+    expect((await res.json()).role).toBe("ta");
+    const calls = mockExecute.mock.calls as unknown as [string, unknown[]][];
+    const insert = calls.find(([sql]) => sql.includes("INSERT INTO users"));
+    expect(insert?.[1]).toContain("ta");
+    expect(insert?.[1]).not.toContain("admin");
+  });
+
   it("returns 400 without email", async () => {
     const res = await app.request("/api/auth/register", {
       method: "POST",

@@ -52,3 +52,12 @@ See `integrations/auth/index.ts` for the email sending helpers.
 - Sessions expire after 30 days
 - Rate limited: 10 attempts per 15 minutes
 - No external service required for basic auth
+
+## Admin accounts
+
+New accounts are always TAs. To make an existing account an admin, run this from
+`apps/api` (it needs the database credentials in `.env`):
+
+```bash
+bun run make-admin person@upenn.edu
+```

@@ -20,7 +20,6 @@ auth.post("/register", authRateLimit, async (c) => {
   const body = await c.req.json<{
     email?: string;
     password?: string;
-    role?: string;
   }>();
 
   if (!body.email || !body.password) {
@@ -31,7 +30,8 @@ auth.post("/register", authRateLimit, async (c) => {
     return c.json({ error: "Password must be at least 8 characters" }, 400);
   }
 
-  const role = body.role === "admin" ? "admin" : "ta";
+  // Anyone can reach this route, so it never grants admin. See scripts/make-admin.ts.
+  const role: UserRole = "ta";
 
   // Check if user already exists
   const existing = await query<{ id: string }>(

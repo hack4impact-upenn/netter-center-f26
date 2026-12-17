@@ -12,6 +12,7 @@
     "start:box-listing-worker": "bun --no-env-file src/box-listing-worker.ts",
     "setup": "bun scripts/setup.ts",
     "seed": "bun scripts/seed.ts",
+    "make-admin": "bun scripts/make-admin.ts",
     "reset": "bun scripts/reset.ts",
     "verify:box-permissions": "bun scripts/verify-box-permissions.ts",
     "lint": "tsc --noEmit",
