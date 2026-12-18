@@ -1,5 +1,5 @@
-import { useId, useState } from "react";
-import { NavLink, useNavigate } from "react-router-dom";
+import { useEffect, useId, useState } from "react";
+import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import {
   ChevronDown,
   FileSpreadsheet,
@@ -17,7 +17,8 @@ import { Button } from "../ui";
 import { useClearance } from "../../state/clearance";
 import { useTheme } from "../../hooks/useTheme";
 import { term } from "../../data/sample";
-import { post, setToken } from "../../services/api";
+import { get, post, setToken } from "../../services/api";
+import { CLEARANCES, type StudentRow } from "../../lib/students";
 import { initials } from "../../lib/clearance";
 
 interface NavItem {
@@ -39,8 +40,36 @@ export function Logo({ size = 24 }: { size?: number }) {
   );
 }
 
+/** Documents waiting for a decision, counted again whenever the admin moves to another page. */
+function useReviewCount(isAdmin: boolean) {
+  const [count, setCount] = useState(0);
+  const { pathname } = useLocation();
+  useEffect(() => {
+    if (!isAdmin) return;
+    get<{ students: StudentRow[] }>("/api/students")
+      .then(({ students }) =>
+        setCount(
+          students
+            .filter((s) => !s.archived)
+            .reduce(
+              (n, s) =>
+                n +
+                CLEARANCES.filter(({ code }) => {
+                  const cell = s.clearances[code];
+                  return cell.required && cell.status === "in_progress";
+                }).length,
+              0
+            )
+        )
+      )
+      .catch(() => setCount(0));
+  }, [isAdmin, pathname]);
+  return count;
+}
+
 function useNavItems(): NavItem[] {
-  const { viewer, queue } = useClearance();
+  const { viewer } = useClearance();
+  const reviewCount = useReviewCount(viewer.role !== "ta");
   if (viewer.role === "ta") {
     return viewer.courses.map((course, i) => ({
       to: i === 0 ? "/class" : `/class/${course.id}`,
@@ -50,7 +79,7 @@ function useNavItems(): NavItem[] {
   }
   return [
     { to: "/", label: "Dashboard", icon: House },
-    { to: "/review", label: "Review queue", icon: Inbox, count: queue.length },
+    { to: "/review", label: "Review queue", icon: Inbox, count: reviewCount },
     { to: "/students", label: "Students", icon: Users },
     { to: "/roster", label: "Roster", icon: FileSpreadsheet },
     { to: "/templates", label: "Email templates", icon: Mail },
