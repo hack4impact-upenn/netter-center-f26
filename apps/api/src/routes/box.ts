@@ -14,7 +14,7 @@ import {
 import { BoxStore } from "../integrations/box/store";
 import { requireAdmin, requireAuth } from "../middleware/auth";
 import { readOverview, type Overview } from "../integrations/box/overview";
-import { setSetting } from "../settings/store";
+import { getSetting, setSetting } from "../settings/store";
 import { applyBoxSync } from "../students/apply-box-sync";
 import type { AppEnv } from "../types";
 
@@ -124,6 +124,11 @@ export function createBoxRoutes(
       return c.json({ error: "Unexpected query parameters" }, 400);
     return c.json({ connection: await setup.service.status(c.get("userId")) });
   });
+
+  // The folder the last sync used, so the Settings box can start filled in.
+  box.get("/sync-folder", auth, requireAdmin, async (c) =>
+    c.json({ folderId: (await getSetting("box_sync_folder")) ?? "" })
+  );
 
   box.delete("/connection", auth, async (c) => {
     if (!setup) return c.json({ error: "Box is unavailable" }, 503);

@@ -61,10 +61,13 @@ export function BoxConnection() {
     try {
       const res = await get<{ connection: Connection }>("/api/box/connection");
       setConnection(res.connection);
+      // Start with the folder from the last sync, without overwriting what is being typed.
+      const last = await get<{ folderId: string }>("/api/box/sync-folder").catch(() => null);
+      if (last) setFolderId((current) => current || last.folderId);
       setUnavailable(false);
     } catch (err) {
       if (err instanceof ApiError && err.status === 503) setUnavailable(true);
-      else toast(message(err));
+      else toast(message(err), "error");
     } finally {
       setLoading(false);
     }
@@ -83,7 +86,7 @@ export function BoxConnection() {
       window.open(authorizationUrl, "_blank", "noopener");
       toast("Finish signing in to Box in the new tab, then press Check now.");
     } catch (err) {
-      toast(message(err));
+      toast(message(err), "error");
     }
   }
 
@@ -93,7 +96,7 @@ export function BoxConnection() {
       setConnection(null);
       setOverview(null);
     } catch (err) {
-      toast(message(err));
+      toast(message(err), "error");
     }
   }
 
@@ -116,7 +119,7 @@ export function BoxConnection() {
           (skipped.length ? `. Skipped (no single match): ${skipped.join(", ")}` : "")
       );
     } catch (err) {
-      toast(message(err));
+      toast(message(err), "error");
     } finally {
       setSyncing(false);
     }
