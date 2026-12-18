@@ -1,5 +1,4 @@
 import type { ReactNode } from "react";
-import { useClearance } from "../state/clearance";
 import { BoxConnection } from "../components/BoxConnection";
 import { TeamSettings } from "../components/TeamSettings";
 import { ReplyTo } from "../components/ReplyTo";
@@ -9,10 +8,7 @@ import {
   DOCS,
   EXTRA_DOCS,
 } from "../lib/clearance";
-import {
-  PageHeader,
-  Switch,
-} from "../components/ui";
+import { PageHeader } from "../components/ui";
 
 function Setting({
   title,
@@ -35,8 +31,6 @@ function Setting({
 }
 
 export default function Settings() {
-  const { courses, toggleExtraDoc, students } = useClearance();
-
   return (
     <>
       <PageHeader
@@ -61,48 +55,21 @@ export default function Settings() {
 
       <Setting
         title="Required documents"
-        description={
-          <>
-            Everyone needs {CORE_DOCS.map((d) => DOCS[d].short).join(", ")}. International
-            students without an SSN file the {DOCS.affidavit.name} instead. Turn on what
-            each course adds.
-          </>
-        }
+        description="Which documents each student needs. These rules apply automatically from the roster."
       >
-        <div className="table-wrap">
-          <table className="table">
-            <thead>
-              <tr>
-                <th>Course</th>
-                {EXTRA_DOCS.map((doc) => (
-                  <th key={doc}>{DOCS[doc].name}</th>
-                ))}
-              </tr>
-            </thead>
-            <tbody>
-              {courses.map((course) => (
-                <tr key={course.id}>
-                  <td>
-                    <div className="cell-primary">{course.name}</div>
-                    <div className="cell-secondary">
-                      {course.program} ·{" "}
-                      {students.filter((s) => s.courseId === course.id).length} students
-                    </div>
-                  </td>
-                  {EXTRA_DOCS.map((doc) => (
-                    <td key={doc}>
-                      <Switch
-                        label={`${course.name} requires ${DOCS[doc].name}`}
-                        checked={course.extraDocs.includes(doc)}
-                        onChange={() => toggleExtraDoc(course.id, doc)}
-                      />
-                    </td>
-                  ))}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+        <ul className="rules">
+          <li>
+            Everyone needs {CORE_DOCS.map((d) => DOCS[d].short).join(", ")}.
+          </li>
+          <li>
+            International students file the {DOCS.affidavit.name} instead of those three.
+          </li>
+          <li>School of Nursing and medical school volunteers don't need those three.</li>
+          <li>
+            {EXTRA_DOCS.map((d) => DOCS[d].name).join(" and ")} are needed only by students
+            who work in a partner afterschool program.
+          </li>
+        </ul>
       </Setting>
 
       <Setting
