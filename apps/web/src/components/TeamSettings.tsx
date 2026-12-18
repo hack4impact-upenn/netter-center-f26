@@ -87,7 +87,7 @@ export function TeamSettings() {
               <tr key={person.id}>
                 <td>
                   <div className="cell-primary">{person.name || person.email}</div>
-                  <div className="cell-secondary">{person.email}</div>
+                  {person.name && <div className="cell-secondary">{person.email}</div>}
                 </td>
                 <td>
                   <Badge tone={person.role === "admin" ? "blue" : "neutral"}>
@@ -112,7 +112,8 @@ export function TeamSettings() {
         </table>
       </div>
 
-      <form onSubmit={invite}>
+      <form className="team-invite" onSubmit={invite}>
+        <div className="team-invite__row">
         <Field
           label="TA email"
           htmlFor="ta-email"
@@ -129,9 +130,11 @@ export function TeamSettings() {
         <Field label="Name (optional)" htmlFor="ta-name">
           <Input id="ta-name" value={name} onChange={(e) => setName(e.target.value)} />
         </Field>
+        </div>
         <div className="field">
           <span className="field__label">Classes</span>
           {courses.length === 0 && <span className="muted">Import a roster first.</span>}
+          <div className="course-picks">
           {courses.map((course) => (
             <label key={course.id} className="checkbox">
               <input
@@ -146,10 +149,13 @@ export function TeamSettings() {
               {course.name}
             </label>
           ))}
+          </div>
         </div>
-        <Button type="submit" disabled={busy || !email || picked.length === 0}>
-          Send invite
-        </Button>
+        <div className="team-invite__actions">
+          <Button type="submit" disabled={busy || !email || picked.length === 0}>
+            Send invite
+          </Button>
+        </div>
       </form>
       {link && <p className="mono">{link}</p>}
     </>

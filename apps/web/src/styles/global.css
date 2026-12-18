@@ -1927,3 +1927,8 @@ button.pill{cursor:pointer}
 .toast--error{background:var(--red-3);color:var(--red-11)}
 .toast--error svg{color:var(--red-11)}
 .rules{display:grid;gap:8px;padding-left:20px;color:var(--gray-11)}
+.team-invite{display:grid;gap:24px;margin-top:28px}
+.team-invite__row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px}
+.course-picks{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px 16px;max-height:180px;overflow:auto;padding:14px 16px;border:1px solid var(--border);border-radius:12px}
+.team-invite__actions{padding-top:4px}
+@media (max-width:640px){.team-invite__row{grid-template-columns:1fr}}
