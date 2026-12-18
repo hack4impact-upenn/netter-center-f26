@@ -129,6 +129,8 @@ export default function ReviewQueue() {
   };
   useHotkey("j", () => move(1));
   useHotkey("k", () => move(-1));
+  useHotkey("ArrowDown", () => move(1));
+  useHotkey("ArrowUp", () => move(-1));
 
   /** Decide the current item, then land on the one after it. */
   async function decide(act: () => Promise<string>) {
@@ -136,7 +138,7 @@ export default function ReviewQueue() {
     try {
       toast(await act());
     } catch (e) {
-      toast(e instanceof Error ? e.message : "Something went wrong");
+      toast(e instanceof Error ? e.message : "Something went wrong", "error");
     }
     await reload();
   }
@@ -220,6 +222,9 @@ export default function ReviewQueue() {
               ))}
             </div>
             <div className="queue-list__foot">
+              <kbd className="kbd">↑</kbd>
+              <kbd className="kbd">↓</kbd>
+              or
               <kbd className="kbd">J</kbd>
               <kbd className="kbd">K</kbd>
               to move between documents
