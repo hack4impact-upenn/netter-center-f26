@@ -2,6 +2,7 @@ import { Fragment, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Search, Upload } from "lucide-react";
 import { post } from "../services/api";
+import { AddStudent } from "../components/AddStudent";
 import { CompliantBadge, StatusCell } from "../components/StatusCell";
 import { Button, Input, PageHeader, Segmented, Select, useToast } from "../components/ui";
 import {
@@ -43,6 +44,7 @@ export default function Roster() {
   const [program, setProgram] = useState("");
   const [notCompliant, setNotCompliant] = useState(false);
   const [importing, setImporting] = useState(false);
+  const [adding, setAdding] = useState(false);
   const picker = useRef<HTMLInputElement>(null);
 
   const inTab = useMemo(
@@ -77,7 +79,7 @@ export default function Roster() {
       toast(`Imported: ${res.added} added, ${res.updated} updated`);
       await reload();
     } catch (e) {
-      toast(e instanceof Error ? e.message : "Import failed");
+      toast(e instanceof Error ? e.message : "Import failed", "error");
     } finally {
       setImporting(false);
     }
@@ -100,6 +102,9 @@ export default function Roster() {
             <Button variant="secondary" onClick={downloadTemplate}>
               CSV template
             </Button>
+            <Button variant="secondary" onClick={() => setAdding((open) => !open)}>
+              Add student
+            </Button>
             <Button icon={<Upload />} disabled={importing} onClick={() => picker.current?.click()}>
               {importing ? "Importing…" : "Import CSV"}
             </Button>
@@ -117,6 +122,15 @@ export default function Roster() {
           </>
         }
       />
+
+      {adding && (
+        <AddStudent
+          onDone={() => {
+            setAdding(false);
+            void reload();
+          }}
+        />
+      )}
 
       <Segmented
         label="Roster"

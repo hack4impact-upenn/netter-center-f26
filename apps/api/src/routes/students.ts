@@ -1,7 +1,7 @@
 import { Hono } from "hono";
 import type { Context } from "hono";
 import { requireAdmin, requireAuth } from "../middleware/auth";
-import { parseRosterCsv } from "../students/csv";
+import { IMPORT_COLUMNS, parseRosterCsv } from "../students/csv";
 import { validateClearanceChange } from "../students/clearance-status";
 import { emailStudent } from "../students/notices";
 import { CLEARANCE_SHORT } from "../students/shape";
@@ -39,6 +39,23 @@ students.post("/import", async (c) => {
   if ("error" in parsed) return c.json({ error: parsed.error }, 400);
   const result = await importStudents(parsed.rows);
   return c.json(result);
+});
+
+// Add one student by hand, with the same checks as a CSV row.
+students.post("/", async (c) => {
+  const body = await readBody(c);
+  const quote = (value: unknown) => `"${String(value ?? "").replaceAll('"', '""')}"`;
+  const parsed = parseRosterCsv(
+    `${IMPORT_COLUMNS.join(",")},pennkey\n${[...IMPORT_COLUMNS, "pennkey"].map((k) => quote(body[k])).join(",")}`
+  );
+  if ("error" in parsed) return c.json({ error: parsed.error.replace(/^Row 2: /, "") }, 400);
+  const email = parsed.rows[0]!.email;
+  // Importing would overwrite an existing student, so adding refuses instead.
+  if ((await listStudents()).some((s) => s.email.toLowerCase() === email)) {
+    return c.json({ error: "A student with that email is already on the roster" }, 409);
+  }
+  await importStudents(parsed.rows);
+  return c.json({ added: 1 }, 201);
 });
 
 students.get("/:id", async (c) => {
