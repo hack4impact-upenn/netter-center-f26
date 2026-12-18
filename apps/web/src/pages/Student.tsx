@@ -45,7 +45,7 @@ export default function Student() {
       await load(); // requirements and Compliant are recomputed by the API
       toast("Saved");
     } catch (e) {
-      toast(e instanceof Error ? e.message : "Save failed");
+      toast(e instanceof Error ? e.message : "Save failed", "error");
     }
   }
 

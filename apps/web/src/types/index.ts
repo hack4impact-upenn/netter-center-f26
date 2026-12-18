@@ -8,7 +8,7 @@ export interface Viewer {
   name: string;
   email: string;
   role: Role;
-  courseIds: string[];
+  courses: { id: string; name: string }[];
 }
 
 export type DocKey = "pca" | "patch" | "fbi" | "mandated" | "conduct" | "affidavit";
@@ -46,11 +46,3 @@ export interface Student {
 }
 
 export type BlastFrequency = "daily" | "weekly" | "biweekly";
-
-export interface BlastSettings {
-  enabled: boolean;
-  frequency: BlastFrequency;
-  replyTo: string;
-  lastSent: Date;
-  lastSentTo: number;
-}

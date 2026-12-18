@@ -65,6 +65,7 @@ CREATE INDEX IF NOT EXISTS idx_reminders_due ON reminders(status, send_at);
 CREATE TABLE IF NOT EXISTS students (
   id TEXT PRIMARY KEY DEFAULT (lower(hex(randomblob(16)))),
   email TEXT NOT NULL UNIQUE,
+  pennkey TEXT,
   last_name TEXT NOT NULL,
   first_name TEXT NOT NULL,
   school TEXT NOT NULL DEFAULT 'other' CHECK (school IN ('SON', 'PSOM', 'other')),
@@ -132,6 +133,8 @@ CREATE TABLE IF NOT EXISTS student_clearances (
   clearance_type_id INTEGER NOT NULL REFERENCES clearance_types(id) ON DELETE CASCADE,
   status TEXT NOT NULL DEFAULT 'not_issued' CHECK (status IN ('not_issued', 'not_started', 'in_progress', 'complete', 'affidavit', 'not_applicable')),
   status_updated_at DATETIME DEFAULT CURRENT_TIMESTAMP,
+  box_file_id TEXT,
+  rejection_reason TEXT,
   UNIQUE (student_id, clearance_type_id),
   -- "affidavit" status is only valid for FBI_OR_AFFIDAVIT (clearance_type_id = 3)
   CHECK (status != 'affidavit' OR clearance_type_id = 3)
@@ -237,3 +240,27 @@ CREATE TABLE IF NOT EXISTS box_folder_access (
 );
 
 CREATE INDEX IF NOT EXISTS idx_box_folder_access_connection ON box_folder_access(connection_id, user_id);
+
+-- =============================================================
+-- TA accounts
+-- =============================================================
+
+-- Which courses a TA can see
+CREATE TABLE IF NOT EXISTS user_courses (
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  course_id TEXT NOT NULL REFERENCES courses(id) ON DELETE CASCADE,
+  PRIMARY KEY (user_id, course_id)
+);
+
+-- One-time links for setting a password. Only the token's hash is stored.
+CREATE TABLE IF NOT EXISTS user_invites (
+  token_hash TEXT PRIMARY KEY,
+  user_id TEXT NOT NULL REFERENCES users(id) ON DELETE CASCADE,
+  expires_at TEXT NOT NULL
+);
+
+-- App-wide settings edited on the Settings page
+CREATE TABLE IF NOT EXISTS app_settings (
+  key TEXT PRIMARY KEY,
+  value TEXT NOT NULL
+);

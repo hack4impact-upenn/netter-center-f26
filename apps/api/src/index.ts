@@ -6,6 +6,7 @@ import { logger } from "./middleware/logger";
 import { registerRoutes } from "./routes";
 import { query } from "./integrations/database";
 import { startReminderScheduler } from "./jobs/reminders";
+import { startBoxSync } from "./jobs/box-sync";
 
 validateEnv();
 
@@ -35,6 +36,7 @@ app.onError(errorHandler);
 if (process.env.RESEND_API_KEY) {
   startReminderScheduler();
 }
+startBoxSync();
 
 const port = parseInt(process.env.PORT || "3001");
 

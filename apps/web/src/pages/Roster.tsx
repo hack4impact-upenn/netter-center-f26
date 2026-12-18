@@ -2,6 +2,7 @@ import { Fragment, useMemo, useRef, useState } from "react";
 import { Link } from "react-router-dom";
 import { Search, Upload } from "lucide-react";
 import { post } from "../services/api";
+import { AddStudent } from "../components/AddStudent";
 import { CompliantBadge, StatusCell } from "../components/StatusCell";
 import { Button, Input, PageHeader, Segmented, Select, useToast } from "../components/ui";
 import {
@@ -25,8 +26,9 @@ export const IMPORT_COLUMNS = [
   "in_sdp",
   "programs",
   "courses",
+  "pennkey",
 ];
-const TEMPLATE = `${IMPORT_COLUMNS.join(",")}\nAlex,Kim,alex.kim@upenn.edu,other,volunteer,true,false,true,Program 1,Course A;Course B\n`;
+const TEMPLATE = `${IMPORT_COLUMNS.join(",")}\nAlex,Kim,alex.kim@upenn.edu,other,volunteer,true,false,true,Program 1,Course A;Course B,akim\n`;
 
 /**
  * Master sheet: every student once, grouped under their first course alphabetically,
@@ -42,6 +44,7 @@ export default function Roster() {
   const [program, setProgram] = useState("");
   const [notCompliant, setNotCompliant] = useState(false);
   const [importing, setImporting] = useState(false);
+  const [adding, setAdding] = useState(false);
   const picker = useRef<HTMLInputElement>(null);
 
   const inTab = useMemo(
@@ -76,7 +79,7 @@ export default function Roster() {
       toast(`Imported: ${res.added} added, ${res.updated} updated`);
       await reload();
     } catch (e) {
-      toast(e instanceof Error ? e.message : "Import failed");
+      toast(e instanceof Error ? e.message : "Import failed", "error");
     } finally {
       setImporting(false);
     }
@@ -99,6 +102,9 @@ export default function Roster() {
             <Button variant="secondary" onClick={downloadTemplate}>
               CSV template
             </Button>
+            <Button variant="secondary" onClick={() => setAdding((open) => !open)}>
+              Add student
+            </Button>
             <Button icon={<Upload />} disabled={importing} onClick={() => picker.current?.click()}>
               {importing ? "Importing…" : "Import CSV"}
             </Button>
@@ -116,6 +122,15 @@ export default function Roster() {
           </>
         }
       />
+
+      {adding && (
+        <AddStudent
+          onDone={() => {
+            setAdding(false);
+            void reload();
+          }}
+        />
+      )}
 
       <Segmented
         label="Roster"
@@ -190,7 +205,9 @@ export default function Roster() {
                 <Fragment key={k}>
                   <tr className="band">
                     <td colSpan={colSpan}>
-                      {k} <span className="muted">· {groups.get(k)!.length}</span>
+                      <span className="band__label">
+                        {k} <span className="muted">· {groups.get(k)!.length}</span>
+                      </span>
                     </td>
                   </tr>
                   {groups.get(k)!.map((s) => (

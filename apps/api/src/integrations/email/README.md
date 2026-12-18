@@ -14,9 +14,9 @@ Sends notification emails: approvals, rejections (with a reason), wrong file nam
    ```
    EMAIL_FROM=Netter Center <notifications@yourdomain.org>
    ```
-5. List the staff allowed to send emails from the dashboard:
+5. Make your account an admin, since only admins can send from the dashboard (from `apps/api`):
    ```
-   ADMIN_EMAILS=staff1@upenn.edu,staff2@upenn.edu
+   bun run make-admin you@upenn.edu
    ```
 6. Optional default file-name rule (each `{placeholder}` matches letters, numbers, and hyphens):
    ```
@@ -26,7 +26,7 @@ Sends notification emails: approvals, rejections (with a reason), wrong file nam
 
 ## Routes
 
-All routes need a logged-in user whose email is in `ADMIN_EMAILS`.
+All routes need a logged-in admin.
 
 | Route                                     | Body                                                                                       | What it does                                             |
 | ----------------------------------------- | ------------------------------------------------------------------------------------------ | -------------------------------------------------------- |

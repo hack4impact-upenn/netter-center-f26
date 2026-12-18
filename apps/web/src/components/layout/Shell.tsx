@@ -3,6 +3,7 @@ import { Link, Outlet, useLocation } from "react-router-dom";
 import { ArrowUpRight, Mail, Menu, X } from "lucide-react";
 import { Button } from "../ui";
 import { useClearance } from "../../state/clearance";
+import { get } from "../../services/api";
 import { box } from "../../data/sample";
 import { Logo, NavList, Sidebar, ThemeToggle, WorkspaceSwitcher } from "./Sidebar";
 
@@ -12,7 +13,13 @@ import { Logo, NavList, Sidebar, ThemeToggle, WorkspaceSwitcher } from "./Sideba
  * put. On a phone the sidebar folds into a menu behind the top bar.
  */
 export function Shell() {
-  const { viewer, blast } = useClearance();
+  const { viewer } = useClearance();
+  const [replyTo, setReplyTo] = useState("");
+  useEffect(() => {
+    get<{ replyTo: string }>("/api/settings/contact")
+      .then((res) => setReplyTo(res.replyTo))
+      .catch(() => {});
+  }, []);
   const [menuOpen, setMenuOpen] = useState(false);
   const main = useRef<HTMLElement>(null);
   const { pathname } = useLocation();
@@ -41,12 +48,12 @@ export function Shell() {
                 <ArrowUpRight />
               </a>
             </>
-          ) : (
-            <a className="topbar__link" href={`mailto:${blast.replyTo}`}>
+          ) : replyTo ? (
+            <a className="topbar__link" href={`mailto:${replyTo}`}>
               <Mail />
-              {blast.replyTo}
+              {replyTo}
             </a>
-          )}
+          ) : null}
         </div>
 
         <div className="mobile-bar">

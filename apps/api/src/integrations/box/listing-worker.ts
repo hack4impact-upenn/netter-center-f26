@@ -18,9 +18,16 @@ async function listBoxFolder(
 ) {
   const metadata = await readBoxFolderMetadata(input, token, request);
   const files = [];
+  const folders = [];
   for (const value of metadata.entries) {
     const entry = record(value);
-    if (entry.type === "folder" || entry.type === "web_link") continue;
+    if (entry.type === "folder") {
+      if (typeof entry.name === "string" && entry.name) {
+        folders.push({ id: entry.id, name: entry.name });
+      }
+      continue;
+    }
+    if (entry.type === "web_link") continue;
     if (entry.type !== "file") throw new BoxListingError("upstream");
     files.push({
       id: entry.id,
@@ -34,6 +41,7 @@ async function listBoxFolder(
       folderId: input.folderId,
       folderName: metadata.folderName,
       files,
+      folders,
       nextMarker: metadata.nextMarker,
     },
     input

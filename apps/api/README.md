@@ -23,10 +23,6 @@ src/
 │   ├── index.ts          # Route registration
 │   ├── auth.ts           # /api/auth — login, verify, session
 │   ├── database.ts       # /api/db — raw query (admin)
-│   ├── storage.ts        # /api/storage — file upload/download
-│   ├── llm.ts            # /api/llm — chat, ask
-│   ├── payments.ts       # /api/payments — checkout, webhooks
-│   └── intake.ts         # /api/intake — X API, RSS feeds
 ├── middleware/
 │   ├── auth.ts           # Bearer token verification via D1
 │   ├── error.ts          # Global error handler
@@ -77,7 +73,7 @@ app.route("/api/my-route", myRoute);
 
 The API uses email/password auth with Bun's built-in password hashing:
 
-1. Client registers via `POST /api/auth/register` with email + password
+1. An admin invites the user, who sets a password with `POST /api/auth/accept-invite`
 2. Server hashes password with `Bun.password.hash()` (argon2id), creates user in D1
 3. Server creates a session token, returns it
 4. Client includes `Authorization: Bearer <token>` on subsequent requests

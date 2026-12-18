@@ -5,6 +5,7 @@ export type EmailContent = {
   subject: string;
   html: string;
   text: string;
+  replyTo?: string;
 };
 
 export function escapeHtml(value: string): string {

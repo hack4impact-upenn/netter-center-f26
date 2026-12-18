@@ -1,15 +1,21 @@
-import { Hono } from "hono";
+import { Hono, type Context } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { inspectBoxConfiguration } from "../integrations/box/config";
 import { createBoxConnectionService } from "../integrations/box/connection-service";
 import { createBoxOAuth } from "../integrations/box/oauth";
-import { BoxListingError, readPageRequest } from "../integrations/box/listing-contract";
+import {
+  BoxListingError,
+  readPageRequest,
+} from "../integrations/box/listing-contract";
 import {
   createListingWorkerClient,
   inspectListingWorker,
 } from "../integrations/box/listing-worker-client";
 import { BoxStore } from "../integrations/box/store";
-import { requireAuth } from "../middleware/auth";
+import { requireAdmin, requireAuth } from "../middleware/auth";
+import { readOverview, type Overview } from "../integrations/box/overview";
+import { getSetting, setSetting } from "../settings/store";
+import { applyBoxSync } from "../students/apply-box-sync";
 import type { AppEnv } from "../types";
 
 type Service = ReturnType<typeof createBoxConnectionService>;
@@ -119,6 +125,11 @@ export function createBoxRoutes(
     return c.json({ connection: await setup.service.status(c.get("userId")) });
   });
 
+  // The folder the last sync used, so the Settings box can start filled in.
+  box.get("/sync-folder", auth, requireAdmin, async (c) =>
+    c.json({ folderId: (await getSetting("box_sync_folder")) ?? "" })
+  );
+
   box.delete("/connection", auth, async (c) => {
     if (!setup) return c.json({ error: "Box is unavailable" }, 503);
     if (c.req.raw.body !== null || new URL(c.req.url).search) {
@@ -163,7 +174,12 @@ export function createBoxRoutes(
           return fetchPage();
         throw error;
       });
-      return c.json(page);
+      return c.json({
+        folderId: page.folderId,
+        folderName: page.folderName,
+        files: page.files,
+        nextMarker: page.nextMarker,
+      });
     } catch (error) {
       if (!(error instanceof BoxListingError)) throw error;
       const safe =
@@ -173,12 +189,61 @@ export function createBoxRoutes(
     }
   });
 
+  const overviewRoute =
+    (finish: (c: Context<AppEnv>, overview: Overview) => Promise<Response>) =>
+    async (c: Context<AppEnv>) => {
+      if (new URL(c.req.url).search) {
+        return c.json({ error: "Unexpected query parameters" }, 400);
+      }
+      const root = readPageRequest(c.req.param("folderId"), 1000, undefined);
+      if (!root) return c.json({ error: "Invalid folder ID" }, 400);
+      if (!setup?.listFolder) {
+        return c.json({ code: "unavailable", error: "Box listing is unavailable" }, 503);
+      }
+
+      const { service, listFolder } = setup;
+      try {
+        const overview = await readOverview(
+          { service, listFolder },
+          c.get("userId"),
+          root.folderId
+        );
+        return finish(c, overview);
+      } catch (error) {
+        if (!(error instanceof BoxListingError)) throw error;
+        const safe =
+          error.code === "token_rejected" ? new BoxListingError("upstream") : error;
+        if (safe.retryAfter !== undefined) c.header("Retry-After", safe.retryAfter);
+        return c.json({ code: safe.code, error: safe.message }, safe.status);
+      }
+    };
+
+  box.get(
+    "/folders/:folderId/overview",
+    auth,
+    overviewRoute(async (c, overview) => c.json(overview))
+  );
+
+  // Read the same folders, then reopen for review whatever a student has uploaded.
+  box.post(
+    "/folders/:folderId/sync",
+    auth,
+    requireAdmin,
+    overviewRoute(async (c, overview) => {
+      const result = await applyBoxSync(overview);
+      // The scheduled sync repeats this folder, with this admin's connection.
+      await setSetting("box_sync_folder", overview.folderId);
+      await setSetting("box_sync_user", c.get("userId"));
+      return c.json(result);
+    })
+  );
+
   return box;
 }
 
 const settings = inspectBoxConfiguration();
 const worker = inspectListingWorker();
-const configured =
+export const boxSetup =
   settings.status === "ready"
     ? {
         service: createBoxConnectionService(
@@ -190,4 +255,4 @@ const configured =
       }
     : null;
 
-export default createBoxRoutes(configured);
+export default createBoxRoutes(boxSetup);

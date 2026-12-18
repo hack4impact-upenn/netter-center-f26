@@ -4,13 +4,11 @@
  * Swap this file for API calls once the roster and Box routes exist.
  */
 import type {
-  BlastSettings,
   Course,
   DocKey,
   DocRecord,
   RejectReason,
   Student,
-  Viewer,
 } from "../types";
 import { addDays } from "../lib/clearance";
 
@@ -92,45 +90,6 @@ export const students: Student[] = [
   student("Ben Carter", "c", { pca: A, patch: A, fbi: A }),
   student("Zoe Nguyen", "c", { pca: A, patch: A, fbi: redo("expired") }),
 ];
-
-export const viewers: Viewer[] = [
-  {
-    id: "admin",
-    name: "Main Admin",
-    email: "admin@example.org",
-    role: "admin",
-    courseIds: [],
-  },
-  {
-    id: "ta-a",
-    name: "Course A TA",
-    email: "ta.a@example.org",
-    role: "ta",
-    courseIds: ["a"],
-  },
-  {
-    id: "ta-b",
-    name: "Course B TA",
-    email: "ta.b@example.org",
-    role: "ta",
-    courseIds: ["b"],
-  },
-  {
-    id: "director-1",
-    name: "Program 1 Director",
-    email: "director@example.org",
-    role: "ta",
-    courseIds: ["a", "b"],
-  },
-];
-
-export const blast: BlastSettings = {
-  enabled: true,
-  frequency: "weekly",
-  replyTo: "compliance@example.org",
-  lastSent: daysAgo(3),
-  lastSentTo: 16,
-};
 
 export const box = {
   account: "netter-clearances-reader",

@@ -10,6 +10,7 @@ type EnvVar = {
 const ENV_VARS: EnvVar[] = [
   // Core
   { name: "PORT", required: false, integration: "core" },
+  { name: "APP_URL", required: false, integration: "core" },
 
   // Cloudflare (shared by D1, R2)
   { name: "CLOUDFLARE_ACCOUNT_ID", required: true, integration: "cloudflare" },
@@ -29,7 +30,7 @@ const ENV_VARS: EnvVar[] = [
   // Email (Resend)
   { name: "RESEND_API_KEY", required: false, integration: "email" },
   { name: "EMAIL_FROM", required: false, integration: "email" },
-  { name: "ADMIN_EMAILS", required: false, integration: "email" },
+  { name: "COMPLIANCE_EMAIL", required: false, integration: "email" },
   { name: "FILE_NAME_FORMAT", required: false, integration: "email" },
 
   // LLM

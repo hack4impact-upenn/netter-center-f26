@@ -56,8 +56,23 @@ export async function ensureStudentColumns(runQuery = query) {
   if (!names.has("archived")) {
     await runQuery("ALTER TABLE students ADD COLUMN archived INTEGER NOT NULL DEFAULT 0");
   }
+  if (!names.has("pennkey")) {
+    await runQuery("ALTER TABLE students ADD COLUMN pennkey TEXT");
+  }
   if (!names.has("box_folder_url")) {
     await runQuery("ALTER TABLE students ADD COLUMN box_folder_url TEXT");
+  }
+}
+
+export async function ensureClearanceColumns(runQuery = query) {
+  const columns = await runQuery<{ name: string }>("PRAGMA table_info(student_clearances)");
+  const names = new Set(columns.map(({ name }) => name));
+  if (names.size === 0) return;
+  if (!names.has("box_file_id")) {
+    await runQuery("ALTER TABLE student_clearances ADD COLUMN box_file_id TEXT");
+  }
+  if (!names.has("rejection_reason")) {
+    await runQuery("ALTER TABLE student_clearances ADD COLUMN rejection_reason TEXT");
   }
 }
 
@@ -91,6 +106,7 @@ async function setup() {
 
   await ensureUserRoleColumn();
   await ensureStudentColumns();
+  await ensureClearanceColumns();
 
   // 2. Overview view
   await runSqlFile(

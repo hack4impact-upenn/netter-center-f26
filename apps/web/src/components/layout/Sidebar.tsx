@@ -1,5 +1,5 @@
-import { useId, useState } from "react";
-import { NavLink } from "react-router-dom";
+import { useEffect, useId, useState } from "react";
+import { NavLink, useLocation, useNavigate } from "react-router-dom";
 import {
   ChevronDown,
   FileSpreadsheet,
@@ -16,7 +16,9 @@ import {
 import { Button } from "../ui";
 import { useClearance } from "../../state/clearance";
 import { useTheme } from "../../hooks/useTheme";
-import { viewers, term } from "../../data/sample";
+import { term } from "../../data/sample";
+import { get, post, setToken } from "../../services/api";
+import { CLEARANCES, type StudentRow } from "../../lib/students";
 import { initials } from "../../lib/clearance";
 
 interface NavItem {
@@ -38,18 +40,46 @@ export function Logo({ size = 24 }: { size?: number }) {
   );
 }
 
+/** Documents waiting for a decision, counted again whenever the admin moves to another page. */
+function useReviewCount(isAdmin: boolean) {
+  const [count, setCount] = useState(0);
+  const { pathname } = useLocation();
+  useEffect(() => {
+    if (!isAdmin) return;
+    get<{ students: StudentRow[] }>("/api/students")
+      .then(({ students }) =>
+        setCount(
+          students
+            .filter((s) => !s.archived)
+            .reduce(
+              (n, s) =>
+                n +
+                CLEARANCES.filter(({ code }) => {
+                  const cell = s.clearances[code];
+                  return cell.required && cell.status === "in_progress";
+                }).length,
+              0
+            )
+        )
+      )
+      .catch(() => setCount(0));
+  }, [isAdmin, pathname]);
+  return count;
+}
+
 function useNavItems(): NavItem[] {
-  const { viewer, queue, courseById } = useClearance();
+  const { viewer } = useClearance();
+  const reviewCount = useReviewCount(viewer.role !== "ta");
   if (viewer.role === "ta") {
-    return viewer.courseIds.map((id, i) => ({
-      to: i === 0 ? "/class" : `/class/${id}`,
-      label: viewer.courseIds.length > 1 ? (courseById(id)?.name ?? id) : "My class",
+    return viewer.courses.map((course, i) => ({
+      to: i === 0 ? "/class" : `/class/${course.id}`,
+      label: viewer.courses.length > 1 ? course.name : "My class",
       icon: Users,
     }));
   }
   return [
     { to: "/", label: "Dashboard", icon: House },
-    { to: "/review", label: "Review queue", icon: Inbox, count: queue.length },
+    { to: "/review", label: "Review queue", icon: Inbox, count: reviewCount },
     { to: "/students", label: "Students", icon: Users },
     { to: "/roster", label: "Roster", icon: FileSpreadsheet },
     { to: "/templates", label: "Email templates", icon: Mail },
@@ -76,13 +106,22 @@ export function NavList({ onNavigate }: { onNavigate?: () => void }) {
 
 /**
  * The workspace at the top of the sidebar. Its menu opens in place, the way
- * Resend's does. Until sign-in exists it switches between sample viewers, so
- * the admin and TA views can both be checked.
+ * Resend's does, and holds the signed-in account.
  */
 export function WorkspaceSwitcher({ onSwitch }: { onSwitch?: () => void }) {
-  const { viewer, setViewerId, courseById } = useClearance();
+  const { viewer } = useClearance();
+  const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const menu = useId();
+
+  async function signOut() {
+    // The local token goes even if the server can't be reached.
+    await post("/api/auth/logout", {}).catch(() => {});
+    setToken(null);
+    onSwitch?.();
+    navigate("/login");
+  }
+
   return (
     <div
       onKeyDown={(event) => {
@@ -106,36 +145,12 @@ export function WorkspaceSwitcher({ onSwitch }: { onSwitch?: () => void }) {
         <div>
           <div className="workspace-menu__panel">
             <p className="workspace-menu__label" title={viewer.email}>
-              Viewing as {viewer.name}
+              {viewer.name} · {viewer.role === "admin" ? "Admin" : "TA"}
             </p>
-            <div
-              className="workspace-menu__group"
-              role="radiogroup"
-              aria-label="Sample viewer"
-            >
-              {viewers.map((v) => (
-                <button
-                  key={v.id}
-                  type="button"
-                  role="radio"
-                  aria-checked={v.id === viewer.id}
-                  className="menu-item"
-                  onClick={() => {
-                    setViewerId(v.id);
-                    setOpen(false);
-                    onSwitch?.();
-                  }}
-                >
-                  <span>{v.name}</span>
-                  <span className="subtle">
-                    {v.role === "admin"
-                      ? "Admin"
-                      : v.courseIds
-                          .map((id) => courseById(id)?.name.replace("Course ", ""))
-                          .join(", ")}
-                  </span>
-                </button>
-              ))}
+            <div className="workspace-menu__group">
+              <button type="button" className="menu-item" onClick={() => void signOut()}>
+                Sign out
+              </button>
             </div>
           </div>
         </div>
