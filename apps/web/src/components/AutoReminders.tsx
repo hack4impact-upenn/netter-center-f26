@@ -13,7 +13,7 @@ export function AutoReminders() {
 
   if (!settings) return <p className="muted">Loading…</p>;
   const { enabled, frequency, lastSent, lastSentTo } = settings;
-  const fail = (e: unknown) => toast(e instanceof Error ? e.message : "Something went wrong");
+  const fail = (e: unknown) => toast(e instanceof Error ? e.message : "Something went wrong", "error");
 
   async function save(patch: Partial<ReminderSettings>) {
     try {

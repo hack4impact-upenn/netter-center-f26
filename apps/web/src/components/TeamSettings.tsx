@@ -22,7 +22,7 @@ export function TeamSettings() {
   const [busy, setBusy] = useState(false);
 
   const fail = useCallback(
-    (e: unknown) => toast(e instanceof Error ? e.message : "Something went wrong"),
+    (e: unknown) => toast(e instanceof Error ? e.message : "Something went wrong", "error"),
     [toast]
   );
   const load = useCallback(

@@ -10,7 +10,7 @@ export function ReplyTo() {
   useEffect(() => {
     get<{ replyTo: string }>("/api/settings/contact")
       .then((res) => setValue(res.replyTo))
-      .catch(() => toast("Couldn't load the reply address"));
+      .catch(() => toast("Couldn't load the reply address", "error"));
   }, [toast]);
 
   async function save(e: FormEvent) {
@@ -19,7 +19,7 @@ export function ReplyTo() {
       await put("/api/settings/contact", { replyTo: value });
       toast("Saved");
     } catch (err) {
-      toast(err instanceof Error ? err.message : "Save failed");
+      toast(err instanceof Error ? err.message : "Save failed", "error");
     }
   }
 

@@ -73,7 +73,7 @@ export default function MyClass() {
       toast(`Reminder sent to ${sent} students in ${course!.name}`);
       await load();
     } catch (e) {
-      toast(e instanceof Error ? e.message : "Reminder failed");
+      toast(e instanceof Error ? e.message : "Reminder failed", "error");
     } finally {
       setSending(false);
     }

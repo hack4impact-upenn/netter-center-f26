@@ -70,7 +70,7 @@ export default function Dashboard() {
       });
       toast(`Reminder sent to ${sent} students in ${row.name}`);
     } catch (e) {
-      toast(e instanceof Error ? e.message : "Reminder failed");
+      toast(e instanceof Error ? e.message : "Reminder failed", "error");
     }
   }
 
